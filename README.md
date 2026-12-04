@@ -61,6 +61,10 @@ Replace `carlocaianiello` with the account that hosts this repository.
 
 The icons in the panel page are simple SVG shapes drawn by hand for this project, written directly in `pannello.html`. They are not copied from any icon set and are covered by the same MIT license as the rest of the repository.
 
+## Contributing
+
+Contributions are welcome. Changes go in through pull requests and are merged after the author's review. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
@@ -127,6 +131,10 @@ Al posto di `carlocaianiello` va l'account che ospita questo repository.
 ## Icone
 
 Le icone della pagina del pannello sono semplici forme SVG disegnate a mano per questo progetto e scritte direttamente in `pannello.html`. Non sono copiate da nessuna raccolta e sono coperte dalla stessa licenza MIT del resto del repository.
+
+## Contribuire
+
+I contributi sono benvenuti. Le modifiche entrano con una pull request e dopo la revisione dell'autore. Vedi [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licenza
 
