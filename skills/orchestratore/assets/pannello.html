@@ -1,0 +1,1473 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pannello orchestratore</title>
+<style>
+/* Pagina locale del pannello. A sinistra progetto e sessioni; a destra quattro schede: Messaggi (in cima ciò che aspetta
+   una risposta), Sessioni e agenti, Da fare, Regole. Sotto i 860 px la colonna scende in fondo e le schede restano in alto. */
+:root {
+  /* Sette colori, un valore ciascuno, più una variante chiara per i fondi delle etichette. */
+  --nero: #111111; --bianco: #ffffff; --grigio: #595959; --grigio-ch: #ebebeb;
+  --verde: #166534; --verde-ch: #dcfce7; --rosso: #b91c1c; --rosso-ch: #fee2e2;
+  --blu: #1d4ed8; --blu-ch: #dbeafe; --giallo: #facc15; --giallo-ch: #fef9c3;
+  --r: 5px;
+  /* Nomi d'uso: fondo grigio chiaro, riquadri bianchi con bordo, testo nero, testo secondario grigio solo su bianco. */
+  --bg: var(--grigio-ch); --side: var(--bianco); --card: var(--bianco); --soft: var(--bianco);
+  --line: var(--grigio); --line2: var(--grigio); --bordo: var(--grigio);
+  --ink: var(--nero); --ink2: var(--nero); --mute: var(--grigio);
+  --acc: var(--blu); --acc-ink: var(--blu); --acc-bg: var(--blu-ch); --acc-hover: var(--nero);
+  --arancio: var(--giallo); --err: var(--rosso); --verde-hover: var(--nero);
+  /* Stati: giallo aspetta te, blu in corso, rosso da cambiare, verde va bene, grigio chiuso. Testo sempre nero. */
+  --att-bg: var(--giallo); --att-ink: var(--nero); --att-bordo: var(--nero);
+  --run-bg: var(--blu-ch); --run-ink: var(--nero);
+  --fix-bg: var(--rosso-ch); --fix-ink: var(--nero);
+  --ok-bg: var(--verde-ch); --ok-ink: var(--nero);
+  --off-bg: var(--grigio-ch); --off-ink: var(--nero);
+  --poi-bg: var(--bianco); --poi-ink: var(--nero);
+  --sh: none; --sh2: none;
+  --font: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { font: 16px/1.5 var(--font); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; overflow-wrap: anywhere; }
+button, select, textarea, input { font: inherit; color: inherit; }
+::placeholder { color: var(--mute); opacity: 1; }
+:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+a { color: var(--acc-ink); }
+h1, h2, h3, h4, p { margin: 0; }
+.ic { width: 20px; height: 20px; flex: none; display: block; }
+.chev { width: 18px; height: 18px; color: var(--mute); transition: transform .15s; flex: none; }
+[aria-expanded="true"] > .chev { transform: rotate(90deg); }
+
+.app { display: flex; min-height: 100vh; }
+
+/* ---------- colonna sinistra ---------- */
+.side { width: 264px; flex: none; background: var(--side); display: flex; flex-direction: column; padding: 22px 14px 16px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.proj { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px; margin-bottom: 6px; background: var(--card); border: 1px solid var(--bordo); border-radius: var(--r); box-shadow: var(--sh); }
+.proj-avatar { flex: none; width: 46px; height: 46px; border-radius: var(--r); background: var(--acc); color: var(--bianco); display: grid; place-items: center; font-weight: 700; font-size: 20px; box-shadow: 0 0 0 4px var(--acc-bg); }
+.proj-kicker { font-size: 13px; color: var(--mute); line-height: 1.2; }
+.proj-name { font-weight: 700; font-size: 16px; line-height: 1.25; }
+.tree { flex: 1 1 0; min-height: 132px; display: flex; flex-direction: column; margin-top: 14px; }
+.tree-label { flex: none; font-size: 13px; font-weight: 700; color: var(--mute); padding: 0 12px 6px; }
+.tree-list { list-style: none; flex: 1 1 auto; min-height: 0; overflow-y: auto; position: relative; margin: 0 -8px; padding: 2px 8px 10px; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; scrollbar-color: var(--grigio) transparent; overscroll-behavior: contain; }
+.tree-li { flex: none; position: relative; display: flex; align-items: center; }
+.tree-item { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 0; background: none; border-radius: var(--r); cursor: pointer; color: var(--ink2); font-size: 14.5px; line-height: 1.25; text-align: left; }
+.tree-item:hover { background: var(--grigio-ch); }
+.tree-n { flex: none; width: 26px; height: 26px; border-radius: var(--r); display: grid; place-items: center; background: var(--grigio-ch); color: var(--ink2); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tree-n .ic { width: 15px; height: 15px; }
+.tree-name { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tree-li.active .tree-item { background: var(--card); box-shadow: var(--sh); color: var(--ink); font-weight: 600; }
+.tree-li.active .tree-n { background: var(--acc-bg); color: var(--acc-ink); }
+.tree-li.edita .tree-item { padding-right: 44px; }
+.live { width: 9px; height: 9px; border-radius: var(--r); background: var(--verde); flex: none; box-shadow: 0 0 0 3px var(--verde-ch); }
+.tree-badge { flex: none; min-width: 24px; height: 24px; padding: 0 7px; border-radius: var(--r); display: grid; place-items: center; background: var(--arancio); color: var(--bianco); font-size: 13px; font-weight: 700; }
+.tree-edit { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: 0; border-radius: var(--r); background: transparent; color: var(--grigio); cursor: pointer; display: grid; place-items: center; }
+.tree-edit .ic { width: 17px; height: 17px; }
+.tree-edit:hover { background: var(--soft); color: var(--ink); }
+.tree-campo { width: 100%; background: var(--card); border-radius: var(--r); box-shadow: var(--sh); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.tree-campo .tc-testa { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink2); }
+.tree-campo input { width: 100%; height: 44px; border: 1px solid var(--line2); border-radius: var(--r); padding: 0 12px; background: var(--bianco); }
+.collegamenti { flex: none; display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 1px dashed var(--line2); }
+.vivo { display: flex; align-items: center; gap: 8px; padding: 8px 14px 0; font-size: 13px; color: var(--mute); }
+.vivo i { width: 9px; height: 9px; border-radius: var(--r); background: var(--verde); flex: none; }
+.vivo.fermo { color: var(--err); font-weight: 600; }
+.vivo.fermo i { background: var(--err); }
+
+/* ---------- parte destra ---------- */
+.main { flex: 1; min-width: 0; padding: 26px 40px 96px; }
+.wrap { max-width: 900px; margin: 0 auto; }
+.mob-top { display: none; align-items: center; gap: 10px; margin-bottom: 12px; }
+.mob-top .proj-avatar { width: 36px; height: 36px; font-size: 16px; box-shadow: none; }
+.mob-top .proj-name { flex: 1; min-width: 0; }
+.mob-top .vivo { padding: 0; }
+
+/* Schede: il numero è arancio quando c'è qualcosa che aspetta l'utente, grigio quando è solo un conto. */
+.tabs { display: flex; gap: 4px; padding: 5px; margin-bottom: 22px; background: var(--bianco); border-radius: var(--r); }
+.tab { flex: 1 1 0; min-width: 0; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 9px; padding: 0 14px; border: 0; border-radius: var(--r); background: none; cursor: pointer; color: var(--ink2); font-weight: 700; font-size: 16px; white-space: nowrap; }
+.tab .ic { color: var(--mute); }
+.tab:hover { background: var(--grigio-ch); }
+.tab[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: var(--sh); }
+.tab[aria-selected="true"] .ic { color: var(--acc); }
+.tab-n { flex: none; min-width: 26px; height: 26px; padding: 0 8px; border-radius: var(--r); display: grid; place-items: center; background: var(--grigio); color: var(--ink); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tab-n.att { background: var(--arancio); color: var(--bianco); }
+
+.striscia { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 18px; padding: 14px 20px; border-radius: var(--r); font-weight: 600; }
+.striscia.att { background: var(--att-bg); color: var(--att-ink); border: 1px solid var(--att-bordo); }
+.striscia.promemoria { background: var(--acc-bg); color: var(--poi-ink); }
+.striscia.spento { background: var(--rosso); color: var(--bianco); border: 1px solid var(--rosso); }
+.striscia b { font-weight: 800; }
+
+/* In cima alla scheda Messaggi: quante cose aspettano l'utente. */
+.eroe { display: flex; align-items: center; gap: 20px; padding: 22px 26px; border-radius: var(--r); margin-bottom: 20px; background: var(--card); border: 1px solid var(--bordo); box-shadow: var(--sh); }
+.eroe.att { background: var(--att-bg); color: var(--att-ink); border-color: var(--att-bordo); box-shadow: none; }
+.eroe-n { flex: none; width: 72px; height: 72px; border-radius: var(--r); display: grid; place-items: center; background: var(--ok-bg); color: var(--ok-ink); font-size: 35px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.eroe-n .ic { width: 36px; height: 36px; }
+.eroe.att .eroe-n { background: var(--arancio); color: var(--bianco); }
+.eroe h1 { font-size: 27px; line-height: 1.2; font-weight: 800; letter-spacing: -.015em; }
+.eroe p { margin-top: 4px; font-size: 16px; }
+.eroe:not(.att) p { color: var(--mute); }
+
+.testa { margin-bottom: 18px; }
+.testa h1 { font-size: 27px; line-height: 1.2; font-weight: 800; letter-spacing: -.015em; }
+.testa p { color: var(--mute); margin-top: 4px; }
+.sez { display: flex; align-items: center; gap: 10px; margin: 28px 0 12px; font-size: 18px; font-weight: 800; }
+
+/* Scheda: il mattone di tutta la pagina. */
+.card { background: var(--card); border: 1px solid var(--bordo); border-radius: var(--r); box-shadow: var(--sh); padding: 22px 26px; margin-bottom: 16px; min-width: 0; }
+.card.att { border: 2px solid var(--att-bordo); box-shadow: var(--sh2); }
+.card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 10px; }
+.quando { color: var(--mute); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.msg-titolo { font-size: 22px; line-height: 1.25; font-weight: 800; letter-spacing: -.01em; }
+.card.info .msg-titolo { font-size: 19px; }
+.msg-testo { margin-top: 8px; max-width: 70ch; font-size: 17px; line-height: 1.55; white-space: pre-wrap; }
+.d-meta { margin-top: 14px; font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.d-label { font-size: 13.5px; font-weight: 700; color: var(--mute); margin: 18px 0 8px; padding: 0; }
+.d-label span { font-weight: 400; }
+.nota { color: var(--mute); font-size: 13.5px; }
+.errore { color: var(--err); font-size: 14.5px; font-weight: 700; }
+.errore:empty { display: none; }
+.vuoto { background: transparent; border: 2px dashed var(--line2); border-radius: var(--r); padding: 26px; color: var(--mute); text-align: center; }
+.vuoto b { display: block; color: var(--ink2); font-size: 17px; margin-bottom: 2px; }
+
+/* Opzioni: una scheda per opzione, grande quanto il dito. */
+.opzioni { border: 0; margin: 16px 0 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.opzioni > legend { margin: 0; padding: 0 0 8px; }
+.opz { display: flex; gap: 14px; align-items: flex-start; min-height: 56px; padding: 14px 18px; background: var(--soft); border: 2px solid var(--line); border-radius: var(--r); cursor: pointer; font-size: 17px; }
+.opz:hover { border-color: var(--nero); }
+.opz.consigliata { border-color: var(--verde); background: var(--verde-ch); }
+.opz:has(input:checked) { border-color: var(--acc); background: var(--acc-bg);  }
+.opz input { margin: 2px 0 0; width: 24px; height: 24px; flex: none; accent-color: var(--acc); }
+.opz > span { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.opz b { font-weight: 700; line-height: 1.3; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.opz:has(input:checked) b { color: var(--acc-ink); }
+.opz .det { font-size: 15.5px; color: var(--ink2); white-space: pre-wrap; }
+.rec-tag { display: inline-block; font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: var(--r); background: var(--ok-bg); color: var(--ok-ink); vertical-align: 2px; white-space: nowrap; }
+
+.compose { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.area { width: 100%; min-height: 92px; resize: vertical; padding: 12px 16px; border: 1.5px solid var(--line2); border-radius: var(--r); background: var(--bianco); line-height: 1.45; font-size: 17px; }
+.area.bassa { min-height: 56px; }
+.campo { width: 100%; height: 50px; padding: 0 16px; border: 1.5px solid var(--line2); border-radius: var(--r); background: var(--bianco); }
+.area:focus, .campo:focus, .tree-campo input:focus, .nome-campo input:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-bg); }
+.azioni { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+/* Bottoni: pieno viola l'azione principale, pieno verde «Va bene», bordo le azioni secondarie. */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 24px; border: 1.5px solid var(--line2); border-radius: var(--r); background: var(--card); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 16px; white-space: nowrap; text-decoration: none; }
+.btn:hover { background: var(--soft); border-color: var(--grigio); }
+.btn.primary { background: var(--acc); border-color: var(--acc); color: var(--bianco); }
+.btn.primary:hover { background: var(--acc-hover); border-color: var(--acc-hover); }
+.btn.ok { background: var(--verde); border-color: var(--verde); color: var(--bianco); }
+.btn.ok:hover { background: var(--verde-hover); border-color: var(--verde-hover); }
+.btn.tenue { background: var(--acc-bg); border-color: var(--acc-bg); color: var(--acc-ink); }
+.btn.tenue:hover { background: var(--blu-ch); border-color: var(--blu-ch); }
+.btn:disabled, .btn.primary:disabled, .btn.ok:disabled { background: var(--bianco); border-color: var(--bianco); color: var(--mute); box-shadow: none; cursor: default; }
+.btn.piccolo { min-height: 44px; padding: 0 18px; font-size: 14.5px; }
+.btn .ic { width: 18px; height: 18px; }
+
+/* Stati a pastiglia, con il pallino dello stesso colore. */
+.st { display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px 4px 10px; border-radius: var(--r); font-size: 13px; font-weight: 700; line-height: 1.35; }
+.st::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: var(--r); background: currentColor; opacity: .8; }
+.st-wait { background: var(--att-bg); color: var(--att-ink); }
+.st-run { background: var(--run-bg); color: var(--run-ink); }
+.st-fix { background: var(--fix-bg); color: var(--fix-ink); }
+.st-ok { background: var(--ok-bg); color: var(--ok-ink); }
+.st-off { background: var(--off-bg); color: var(--off-ink); }
+.st-poi { background: var(--poi-bg); color: var(--poi-ink); }
+.pile { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+
+/* Risposte già date */
+.reps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.reps li { padding: 10px 16px; background: var(--ok-bg); color: var(--ok-ink); border-radius: var(--r); font-size: 16px; }
+.rep-when { display: block; font-size: 13px; font-variant-numeric: tabular-nums; opacity: .85; }
+.rep-what { display: flex; flex-direction: column; gap: 2px; white-space: pre-wrap; }
+.rep-what b { font-weight: 700; }
+
+/* Righe chiuse che si aprono con un clic: archivio dei messaggi, lavori da fare, agenti. */
+.archivio { margin-top: 30px; }
+.arch-testa { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 20px; border: 1.5px solid var(--line2); border-radius: var(--r); background: transparent; cursor: pointer; font-weight: 700; font-size: 16px; color: var(--ink2); text-align: left; }
+.arch-testa:hover { background: var(--card); }
+.arch-testa .tab-n { margin-left: auto; }
+.arch-dentro { padding-top: 14px; }
+.riga { background: var(--card); border: 1px solid var(--bordo); border-radius: var(--r); margin-bottom: 10px; min-width: 0; }
+.riga.open { box-shadow: var(--sh2); }
+.riga.nota-utente { padding: 14px 18px; }
+.riga-testa { width: 100%; min-height: 60px; display: flex; align-items: flex-start; gap: 10px; padding: 14px 18px; border: 0; border-radius: var(--r); background: none; cursor: pointer; text-align: left; }
+.riga-testa > .chev { margin-top: 4px; }
+.riga-testa:focus-visible { outline-offset: -3px; }
+.riga-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.t1 { font-weight: 700; font-size: 16.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.t2 { color: var(--ink2); font-size: 15px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.riga-sotto { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.riga-dentro { padding: 2px 18px 18px 46px; border-top: 1px solid var(--line); }
+.riga-piede { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0 18px 14px 46px; }
+
+.filtro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 14px; color: var(--mute); font-weight: 600; font-size: 14.5px; }
+.scelta { flex: 0 1 auto; min-width: 0; max-width: 100%; height: 46px; padding: 0 14px; border: 1.5px solid var(--line2); border-radius: var(--r); background: var(--card); font-weight: 600; color: var(--ink); cursor: pointer; text-overflow: ellipsis; }
+
+/* ---------- sessioni e agenti ---------- */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.stat { background: var(--card); border: 1px solid var(--bordo); border-radius: var(--r); box-shadow: var(--sh); padding: 14px 18px 16px; min-width: 0; }
+.stat-l { font-size: 13.5px; font-weight: 700; color: var(--mute); }
+.stat-v { font-size: 26px; font-weight: 800; line-height: 1.2; margin-top: 2px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.stat.att { background: var(--att-bg); border-color: var(--att-bordo); box-shadow: none; }
+.stat.att .stat-l, .stat.att .stat-v { color: var(--att-ink); }
+.card.sess { padding: 0; }
+.sess-testa { display: flex; align-items: flex-start; gap: 10px; padding: 18px 22px; cursor: pointer; border-radius: var(--r); }
+.sess-testa > .chev { margin-top: 5px; }
+.sess-testa:focus-visible { outline-offset: -3px; }
+.sess-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.sess-nome { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; font-weight: 800; font-size: 18px; line-height: 1.3; }
+.numeri { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.numeri span { padding: 3px 12px; border-radius: var(--r); background: var(--soft); border: 1px solid var(--line); font-size: 14px; font-weight: 600; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.nome-sess { background: transparent; border: 0; border-bottom: 1px dashed transparent; padding: 0; font-weight: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.nome-sess:hover { border-bottom-color: var(--mute); }
+.nome-sess .ic { display: inline-block; width: 16px; height: 16px; margin-left: 8px; color: var(--mute); vertical-align: -1px; }
+.nome-campo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 100%; font-weight: 600; font-size: 15px; }
+.nome-campo input { flex: 1 1 200px; min-width: 0; height: 44px; border: 1.5px solid var(--line2); border-radius: var(--r); padding: 0 12px; background: var(--bianco); font-weight: 400; }
+.sess-dentro { padding: 4px 22px 22px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sess-dentro > .d-label { margin: 12px 0 0; }
+details.piega { background: var(--soft); border-radius: var(--r); min-width: 0; }
+details.piega > summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 6px 16px; font-weight: 700; font-size: 14.5px; color: var(--ink2); list-style: none; }
+details.piega > summary::-webkit-details-marker { display: none; }
+details.piega > summary::before { content: "›"; font-size: 21px; line-height: 1; color: var(--mute); transition: transform .15s; }
+details.piega[open] > summary::before { transform: rotate(90deg); }
+details.piega > div { padding: 0 16px 14px; white-space: pre-wrap; }
+.dati { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 4px 18px; margin: 0; white-space: normal; font-size: 14.5px; }
+.dati dt { color: var(--mute); }
+.dati dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dati .capo { grid-column: 1 / -1; margin-top: 10px; font-weight: 700; color: var(--ink2); }
+.agente { background: var(--card); border: 1px solid var(--line2); border-radius: var(--r); min-width: 0; }
+.agente.open { box-shadow: var(--sh2); border-color: var(--nero); }
+.ag-testa { display: flex; align-items: flex-start; gap: 10px; padding: 14px 18px; cursor: pointer; border-radius: var(--r); min-height: 60px; }
+.ag-testa > .chev { margin-top: 4px; }
+.ag-testa:hover { background: var(--bianco); }
+.ag-testa:focus-visible { outline-offset: -3px; }
+.ag-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.ag-riga1 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.ag-riga1 b { font-size: 16.5px; font-weight: 800; }
+.ag-costo { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink2); white-space: nowrap; }
+.ag-fb { font-size: 14.5px; padding-left: 10px; border-left: 3px solid var(--line2); color: var(--ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ag-fb.cambia { border-left-color: var(--rosso); } .ag-fb.ok { border-left-color: var(--verde); }
+.scheda { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; padding: 6px 18px 20px 46px; border-top: 1px solid var(--line); }
+.scheda h4 { margin: 14px 0 4px; font-size: 13.5px; font-weight: 700; color: var(--mute); }
+.scheda p, .scheda pre { margin: 0; white-space: pre-wrap; font-family: inherit; }
+.scheda pre.intero { background: var(--bianco); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; max-height: 360px; overflow: auto; font-size: 14px; }
+.scheda details.piega, .scheda .azioni { margin-top: 14px; }
+.file { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.file img, .file video { max-width: 100%; max-height: 260px; border-radius: var(--r); border: 1px solid var(--line); background: var(--nero); align-self: flex-start; }
+.file audio { width: 100%; max-width: 420px; }
+.fb { border-left: 3px solid var(--line2); padding: 2px 0 2px 12px; margin-bottom: 10px; }
+.fb.cambia { border-left-color: var(--rosso); } .fb.ok { border-left-color: var(--verde); }
+.fb small { color: var(--mute); display: block; font-size: 13px; }
+.fb-form { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+
+/* ---------- da fare ---------- */
+.aggiungi { display: flex; flex-direction: column; gap: 10px; }
+.aggiungi h2 { font-size: 18px; font-weight: 800; }
+.interruttore { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; margin-bottom: 10px; cursor: pointer; color: var(--ink2); font-weight: 600; font-size: 14.5px; }
+.interruttore input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.interruttore .sw { flex: none; width: 46px; height: 28px; border-radius: var(--r); background: var(--grigio); position: relative; transition: background .15s; }
+.interruttore .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: var(--r); background: var(--bianco); transition: left .15s; }
+.interruttore input:checked + .sw { background: var(--acc); }
+.interruttore input:checked + .sw::after { left: 21px; }
+.interruttore input:focus-visible + .sw { outline: 3px solid var(--acc); outline-offset: 2px; }
+.blocks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; margin-top: 14px; }
+.block { background: var(--soft); border-radius: var(--r); padding: 2px 18px 14px; min-width: 0; }
+.block .d-label { margin-top: 12px; }
+.resta p { margin: 0 0 6px; white-space: pre-wrap; }
+.resta ul { margin: 0 0 8px; padding-left: 22px; }
+.resta li { padding: 1px 0; white-space: pre-wrap; }
+.resta li::marker { color: var(--mute); }
+.resta > :last-child { margin-bottom: 0; }
+.tl { list-style: none; margin: 0; padding: 0; }
+.tl li { position: relative; padding: 4px 0 8px 22px; }
+.tl li::before { content: ""; position: absolute; left: 3px; top: 12px; width: 9px; height: 9px; border-radius: var(--r); background: var(--acc); }
+.tl li::after { content: ""; position: absolute; left: 7px; top: 24px; bottom: -8px; width: 2px; background: var(--grigio); }
+.tl li:last-child::after { display: none; }
+.tl-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.tl-what { display: block; white-space: pre-wrap; }
+.tl-what b { font-weight: 700; }
+.df-azioni { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+
+/* ---------- regole ---------- */
+.regola { display: flex; align-items: flex-start; gap: 14px; padding: 14px 18px; }
+.regola-n { flex: none; min-width: 40px; height: 32px; padding: 0 8px; display: grid; place-items: center; border-radius: var(--r); background: var(--nero); color: var(--bianco); font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.regola-corpo { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.regola-testo { font-size: 17px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.regola .azioni { flex: none; }
+.regola-cambia { display: flex; flex-direction: column; gap: 10px; }
+.regola.spenta .regola-n { background: var(--grigio); }
+.regola.spenta .regola-testo { font-weight: 400; }
+
+/* Conferma dopo ogni invio: compare in basso e se ne va da sola. */
+.toast { position: fixed; left: 50%; bottom: 24px; z-index: 20; transform: translate(-50%, 24px); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 32px); padding: 14px 22px; border-radius: var(--r); background: var(--verde); color: var(--bianco); font-weight: 700; font-size: 16px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+.toast.su { opacity: 1; transform: translate(-50%, 0); }
+.toast .ic { width: 22px; height: 22px; }
+
+/* ---------- contrasto: bordi netti, testo nero su chiaro e bianco su scuro, niente ombre ---------- */
+.side { border-right: 1px solid var(--grigio); }
+.proj-avatar { background: var(--nero); color: var(--bianco); box-shadow: none; }
+.tree-li.active .tree-item { background: var(--grigio-ch); }
+.tree-li.active .tree-n { background: var(--nero); color: var(--bianco); }
+.tree-badge, .tab-n.att { color: var(--nero); border: 1px solid var(--nero); }
+.tree-campo { border: 1px solid var(--grigio); }
+.live { box-shadow: none; }
+.tabs { border: 1px solid var(--grigio); }
+.tab[aria-selected="true"] { background: var(--nero); color: var(--bianco); }
+.tab[aria-selected="true"] .ic { color: var(--bianco); }
+.tab-n { color: var(--bianco); }
+.striscia.att { border: 1px solid var(--nero); }
+.striscia.promemoria { color: var(--nero); border: 1px solid var(--blu); }
+.eroe-n { background: var(--verde); color: var(--bianco); }
+.eroe.att .eroe-n { background: var(--nero); color: var(--bianco); }
+.eroe:not(.att) p, .testa p, .filtro, .interruttore { color: var(--nero); }
+.card.att { border: 2px solid var(--nero); border-top: 10px solid var(--giallo); }
+.vuoto, .arch-testa { background: var(--bianco); color: var(--nero); }
+.vuoto b { color: var(--nero); }
+.arch-testa:hover { background: var(--grigio-ch); }
+.opz { border: 2px solid var(--grigio); }
+.opz:hover { border-color: var(--nero); }
+.opz.consigliata { border-color: var(--verde); }
+.opz:has(input:checked) { border-color: var(--blu); outline: 2px solid var(--blu); }
+.opz:has(input:checked) b { color: var(--nero); }
+.rec-tag { background: var(--verde); color: var(--bianco); }
+.btn { border: 2px solid var(--nero); }
+.btn:hover { background: var(--grigio-ch); border-color: var(--nero); }
+.btn.no { background: var(--rosso); border-color: var(--rosso); color: var(--bianco); }
+.btn.primary:hover, .btn.ok:hover, .btn.no:hover { background: var(--nero); border-color: var(--nero); }
+.btn.tenue { color: var(--nero); border-color: var(--blu); }
+.btn.tenue:hover { background: var(--bianco); border-color: var(--blu); }
+.btn:disabled, .btn.primary:disabled, .btn.ok:disabled, .btn.no:disabled { background: var(--bianco); border: 2px dashed var(--grigio); color: var(--grigio); }
+.st { border: 1px solid var(--nero); }
+.st::before { opacity: 1; }
+.st-wait::before { background: var(--nero); } .st-run::before { background: var(--blu); } .st-fix::before { background: var(--rosso); }
+.st-ok::before { background: var(--verde); } .st-off::before, .st-poi::before { background: var(--grigio); }
+.reps li { border: 1px solid var(--verde); }
+.rep-when { opacity: 1; }
+.riga.open, .agente.open { border: 2px solid var(--nero); }
+details.piega, .block { border: 1px solid var(--grigio); }
+.stat.att { border-color: var(--nero); }
+.ag-fb, .fb { border-left-color: var(--grigio); }
+.ag-fb.cambia, .fb.cambia { border-left-color: var(--rosso); } .ag-fb.ok, .fb.ok { border-left-color: var(--verde); }
+.striscia.spento { color: var(--bianco); border: 0; }
+.mob-top .vivo.fermo { color: var(--rosso); }
+.chev, .tab .ic, .tree-edit, .nome-sess .ic { color: var(--nero); }
+.tab[aria-selected="true"] .ic { color: var(--bianco); }
+.tree-n { border: 1px solid var(--grigio); }
+
+@media (max-width: 1100px) {
+  .side { width: 232px; }
+  .main { padding: 22px 24px 96px; }
+}
+/* Telefono e finestre strette: una colonna sola, le schede in alto, la colonna delle sessioni in fondo. */
+@media (max-width: 860px) {
+  .app { flex-direction: column; }
+  .main { padding: 14px 16px 40px; }
+  .mob-top { display: flex; }
+  .side { order: 2; width: auto; height: auto; position: static; padding: 18px 16px 28px; overflow: visible; }
+  .side .proj, .side .vivo { display: none; }
+  .tree { margin-top: 0; min-height: 0; }
+  .tree-list { overflow: visible; }
+  .tabs { position: sticky; top: 8px; z-index: 10; margin-bottom: 16px; box-shadow: 0 0 0 8px var(--bg); }
+  .tab { position: relative; padding: 0 2px; gap: 6px; font-size: 14.5px; }
+  .tab .tab-n { position: absolute; top: -9px; right: 0; min-width: 22px; height: 22px; padding: 0 5px; font-size: 12px; }
+  .tab .ic { display: none; }
+  .eroe { gap: 14px; padding: 16px 18px; border-radius: var(--r); }
+  .eroe-n { width: 54px; height: 54px; font-size: 26px; }
+  .eroe-n .ic { width: 28px; height: 28px; }
+  .eroe h1, .testa h1 { font-size: 21px; }
+  .eroe p { font-size: 15px; }
+  .card { padding: 18px; border-radius: var(--r); }
+  .card.sess { padding: 0; }
+  .msg-titolo { font-size: 20px; }
+  .azioni .btn { flex: 1 1 100%; min-height: 52px; white-space: normal; text-align: center; }
+  .azioni .btn.piccolo { flex: 1 1 auto; min-height: 48px; }
+  .riga-dentro { padding-left: 18px; }
+  .riga-piede { padding-left: 18px; }
+  .sess-testa { padding: 16px 16px; }
+  .sess-dentro { padding: 4px 12px 16px; }
+  .regola { flex-wrap: wrap; }
+  .regola .azioni { flex: 1 1 100%; }
+  .scheda { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 4px 16px 18px; }
+  .blocks { grid-template-columns: minmax(0, 1fr); }
+  .dati { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .dati dd { margin-bottom: 6px; }
+  .striscia { padding: 10px 16px; font-size: 14.5px; margin-bottom: 14px; }
+  .tree-li.edita .tree-item { padding-right: 48px; }
+  .toast { bottom: 16px; border-radius: var(--r); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="Progetto e sessioni">
+    <div class="proj">
+      <div class="proj-avatar" id="proj-iniziale" aria-hidden="true">·</div>
+      <div><div class="proj-kicker">Progetto</div><div class="proj-name" id="nome-progetto"></div></div>
+    </div>
+    <div class="tree">
+      <div class="tree-label" id="albero-titolo">Sessioni</div>
+      <ul class="tree-list" id="albero" aria-labelledby="albero-titolo"></ul>
+    </div>
+    <nav class="collegamenti" aria-label="Altro">
+      <div class="vivo" id="vivo"><i></i><span id="vivo-testo">in collegamento…</span></div>
+    </nav>
+  </aside>
+  <main class="main">
+    <div class="wrap">
+      <div class="mob-top">
+        <div class="proj-avatar" id="proj-iniziale-m" aria-hidden="true">·</div>
+        <div class="proj-name" id="nome-progetto-m"></div>
+        <div class="vivo" id="vivo-m"><i></i><span id="vivo-testo-m"></span></div>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Sezioni">
+        <button class="tab" id="nav-messaggi" type="button" role="tab" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="10" rx="3"/><path d="M9 16v3.5l3.5-3.5"/></svg><span>Messaggi</span><span class="tab-n" id="conta-msg" hidden></span></button>
+        <button class="tab" id="nav-sessioni" type="button" role="tab" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="12" height="10" rx="2"/><path d="M8 5.5h9a3 3 0 0 1 3 3V15"/></svg><span>Sessioni</span><span class="tab-n" id="conta-sess" hidden></span></button>
+        <button class="tab" id="nav-dafare" type="button" role="tab" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5a7.5 7.5 0 1 0 7.5 7.5"/><path d="M12 8.5V12h3.5"/></svg><span>Da fare</span><span class="tab-n" id="conta-df" hidden></span></button>
+        <button class="tab" id="nav-regole" type="button" role="tab" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h7l4 4v12H7z"/><path d="M10 12h5M10 16h5"/></svg><span>Regole</span><span class="tab-n" id="conta-rg" hidden></span></button>
+      </div>
+      <div class="striscia spento" id="spento" role="alert" hidden>La pagina è spenta: quello che vedi non si aggiorna. Chiedi all'orchestratore di riaccenderla.</div>
+      <div class="striscia att" id="avviso-msg" hidden><span id="avviso-testo"></span><button class="btn primary piccolo" id="avviso-vai" type="button">Vai ai messaggi</button></div>
+      <div class="striscia promemoria" id="promemoria" hidden></div>
+      <section class="vista" id="vista-messaggi" hidden></section>
+      <section class="vista" id="vista-sessioni" hidden></section>
+      <section class="vista" id="vista-dafare" hidden></section>
+      <section class="vista" id="vista-regole" hidden></section>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  "use strict";
+  var VISTE = ["messaggi", "sessioni", "dafare", "regole"];
+  var S = { dati: null, json: "", vista: "messaggi", aperte: {}, compiti: {}, rapporti: {}, pieghe: {}, interi: {}, bozze: {}, scelte: {}, filtro: "corrente",
+    sospeso: false, sospesoAlbero: false, premuto: false, timerPremuto: null, corrente: null, media: {},
+    espansi: {}, rispondi: {}, archivio: false, segnati: {}, rinomina: {}, rinominaDove: {}, lavori: {}, tuttiLavori: false, cambiaRegola: {}, regoleVecchie: false,
+    errori: {}, inviando: {}, vediCorrente: false, timerToast: null };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function h(tag, attr) {
+    var el = document.createElement(tag), i, c;
+    if (attr) Object.keys(attr).forEach(function (k) {
+      var v = attr[k];
+      if (v == null || v === false) return;
+      if (k === "class") el.className = v;
+      else if (k === "text") el.textContent = v;
+      else if (k === "on") Object.keys(v).forEach(function (e) { el.addEventListener(e, v[e]); });
+      else el.setAttribute(k, v === true ? "" : v);
+    });
+    for (i = 2; i < arguments.length; i++) {
+      c = arguments[i];
+      if (c == null || c === false) continue;
+      if (Array.isArray(c)) c.forEach(function (x) { if (x) el.appendChild(typeof x === "string" ? document.createTextNode(x) : x); });
+      else el.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    }
+    return el;
+  }
+  /* Icone SVG in linea, disegnate a mano per questo progetto: i disegni sono fissi, nessun dato entra nell'HTML. */
+  var ICONE = {
+    piu: '<path d="M12 6v12M6 12h12"/>',
+    matita: '<path d="M5 19l1-4 9-9 3 3-9 9z"/><path d="M14 7l3 3"/>',
+    tutte: '<path d="M5 8h14M5 12h14M5 16h9"/>',
+    chev: '<path d="M10 7l5 5-5 5"/>',
+    vai: '<path d="M6 12h11M13 8l4 4-4 4"/>',
+    ok: '<path d="M6 12l4 4 8-9"/>'
+  };
+  function icona(nome, cls) {
+    var t = document.createElement("span");
+    t.innerHTML = '<svg class="' + (cls || "ic") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (nome === "ok" ? "2.5" : "1.75") + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONE[nome] + "</svg>";
+    return t.firstChild;
+  }
+  /* Il punto delle migliaia anche a 4 cifre (3.500), come lo scrive lo script. */
+  function n(x) { return String(Math.round(x || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+  /* Numeri grandi a parole: 9,8 mila, 96 mila, 1,2 milioni. Il numero intero resta nel dettaglio tecnico. */
+  function compatto(x) {
+    x = Math.round(x || 0);
+    if (x < 1000) return String(x);
+    var mil = x >= 999500, v = mil ? x / 1e6 : x / 1e3;
+    var t = (v < 10 ? Math.round(v * 10) / 10 : Math.round(v)).toLocaleString("it-IT");
+    return t + (mil ? (t === "1" ? " milione" : " milioni") : " mila");
+  }
+  function tanti(q, uno, molti) { return q + " " + (q === 1 ? uno : molti); }
+  function volte(x) { return tanti(Math.round(x || 0), "volta", "volte"); }
+  function soldi(x) { return (x || 0).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " $"; }
+  function quando(iso, corto) {
+    if (!iso) return "—";
+    var d = new Date(iso);
+    if (isNaN(d)) return "—";
+    return d.toLocaleString("it-IT", corto ? { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }
+      : { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+  /* «oggi, 06:08», «ieri, 18:20», «14 nov, 09:30»; l'anno solo quando non è quello in corso. */
+  function quandoBreve(iso) {
+    var d = iso ? new Date(iso) : null;
+    if (!d || isNaN(d)) return "—";
+    var ora = d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }), oggi = new Date();
+    var giorni = Math.round((new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+    if (giorni === 0) return "oggi, " + ora;
+    if (giorni === 1) return "ieri, " + ora;
+    var o = { day: "numeric", month: "short" };
+    if (d.getFullYear() !== oggi.getFullYear()) o.year = "numeric";
+    return d.toLocaleDateString("it-IT", o) + ", " + ora;
+  }
+  function giorno(iso) {
+    var d = iso ? new Date(iso) : null;
+    return d && !isNaN(d) ? d.toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" }) : "—";
+  }
+  function modello(m) { return m ? String(m).replace(/^claude-/, "") : "—"; }
+  function durata(sec) {
+    sec = Math.round(sec || 0);
+    if (sec < 60) return sec + " s";
+    var m = Math.floor(sec / 60);
+    return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min";
+  }
+  /* Testo con a capo e **grassetto**. */
+  function testo(el, t) {
+    String(t || "").split(/(\*\*[^*\n]+\*\*)/).forEach(function (p) {
+      if (!p) return;
+      var m = /^\*\*([^*\n]+)\*\*$/.exec(p);
+      el.appendChild(m ? h("strong", { text: m[1] }) : document.createTextNode(p));
+    });
+    return el;
+  }
+  function invia(url, corpo) {
+    return fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Pannello": "1" }, body: JSON.stringify(corpo) })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.errore || "errore " + r.status); return j; });
+      });
+  }
+  /* L'errore del server è già in italiano: va solo con la maiuscola. Senza risposta la pagina è spenta. */
+  function msgErrore(e) {
+    var t = e instanceof TypeError ? "la pagina non risponde" : String(e && e.message || "errore");
+    return t.charAt(0).toUpperCase() + t.slice(1) + ".";
+  }
+  /* Una richiesta per volta per ogni bottone: un secondo clic o Invio, anche su un bottone ridisegnato, non parte.
+     Ritorna null se quella richiesta è già in corso. */
+  function inviaUna(chiave, url, corpo) {
+    if (S.inviando[chiave]) return null;
+    S.inviando[chiave] = true;
+    return invia(url, corpo).then(function (j) { delete S.inviando[chiave]; return j; }, function (e) { delete S.inviando[chiave]; throw e; });
+  }
+  /* L'errore di una riga sta nello stato della pagina: regge ai ridisegni finché l'utente non agisce di nuovo lì. */
+  function erroreRiga(k) {
+    var el = h("span", { class: "errore", role: "status", text: S.errori[k] || "" });
+    el.metti = function (t) { if (t) S.errori[k] = t; else delete S.errori[k]; el.textContent = t || ""; };
+    return el;
+  }
+  function pill(cls, t) { return h("span", { class: "st " + cls, text: t }); }
+  /* La conferma dopo un invio riuscito. */
+  function conferma(t) {
+    var el = $("toast");
+    el.textContent = "";
+    el.appendChild(icona("ok"));
+    el.appendChild(h("span", { text: t }));
+    el.classList.add("su");
+    clearTimeout(S.timerToast);
+    S.timerToast = setTimeout(function () { el.classList.remove("su"); }, 4500);
+  }
+  function togliFuoco() { if (document.activeElement) document.activeElement.blur(); }
+  /* Un blocco che si apre e si chiude e resta com'era quando la pagina si ridisegna. */
+  function piega(chiave, titolo, dentro, id) {
+    var det = h("details", { class: "piega", id: id || null }, h("summary", { text: titolo }), dentro);
+    det.open = !!S.pieghe[chiave];
+    det.addEventListener("toggle", function () { S.pieghe[chiave] = det.open; });
+    return det;
+  }
+  function dati(righe) {
+    var dl = h("dl", { class: "dati" });
+    righe.forEach(function (r) {
+      if (!r) return;
+      if (r.length === 1) dl.appendChild(h("dt", { class: "capo", text: r[0] }));
+      else { dl.appendChild(h("dt", { text: r[0] })); dl.appendChild(h("dd", { text: r[1] })); }
+    });
+    return dl;
+  }
+
+  /* ---------- carico i dati ogni 2 secondi ---------- */
+  function vivo(acceso, t) {
+    ["vivo", "vivo-m"].forEach(function (id) { $(id).className = "vivo" + (acceso ? "" : " fermo"); });
+    $("vivo-testo").textContent = t;
+    $("vivo-testo-m").textContent = acceso ? "" : "spenta";
+    $("spento").hidden = acceso;
+  }
+  function carica() {
+    var aperte = Object.keys(S.aperte).filter(function (k) { return S.aperte[k]; }).join(",");
+    return fetch("/api/stato?aperte=" + aperte, { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
+      vivo(true, "aggiornato " + new Date().toLocaleTimeString("it-IT"));
+      if (t === S.json) { riprova(); return; }
+      S.json = t; S.dati = JSON.parse(t);
+      /* Un messaggio appena letto è già letto, anche se questi dati sono partiti prima che il database lo sapesse. */
+      S.dati.messaggi.forEach(function (m) { if (S.segnati[m.id]) m.letto = 1; });
+      disegna();
+      aggiornaInteri();
+    }).catch(function () {
+      vivo(false, "pagina spenta: chiedi all'orchestratore di riaccenderla");
+    });
+  }
+  /* Compito e output interi già aperti si rileggono quando i dati cambiano: l'agente intanto può aver scritto altro. */
+  function aggiornaInteri() {
+    Object.keys(S.interi).forEach(function (id) {
+      if (!S.compiti[id]) return;
+      fetch("/api/compito?id=" + id).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        var v = S.interi[id];
+        if (j && v && (v.compito_intero !== j.compito_intero || v.output_intero !== j.output_intero)) { S.interi[id] = j; disegna(); }
+      }).catch(function () {});
+    });
+  }
+  /* Lo scorrimento dentro i testi interi resta dov'è quando la vista si ridisegna. */
+  function scorrimenti(v) {
+    var m = {};
+    Array.prototype.forEach.call(v.querySelectorAll("[data-scorri]"), function (el) { m[el.getAttribute("data-scorri")] = [el.scrollLeft, el.scrollTop]; });
+    return m;
+  }
+  function rimettiScorrimenti(v, m) {
+    Array.prototype.forEach.call(v.querySelectorAll("[data-scorri]"), function (el) {
+      var p = m[el.getAttribute("data-scorri")];
+      if (p) { el.scrollLeft = p[0]; el.scrollTop = p[1]; }
+    });
+  }
+  function campoTesto(a) { return a && (a.tagName === "TEXTAREA" || a.tagName === "SELECT" || (a.tagName === "INPUT" && a.type === "text")); }
+  function staScrivendo() {
+    var a = document.activeElement;
+    return campoTesto(a) && $("vista-" + S.vista).contains(a);
+  }
+  /* Il fuoco torna sul bottone che lo aveva, senza spostare la pagina. */
+  function fuocoIn(v) { var a = document.activeElement; return a && v.contains(a) && a.id && !campoTesto(a) ? a.id : ""; }
+  function rimettiFuoco(id) { if (id && $(id)) $(id).focus({ preventScroll: true }); }
+  /* Non ridisegno mentre l'utente scrive o sta premendo qualcosa: un bottone sostituito a metà clic perderebbe il clic. */
+  function occupato() { return S.premuto || staScrivendo(); }
+  function riprova() { if ((S.sospeso || S.sospesoAlbero) && !occupato()) disegna(); }
+  /* Se il rilascio non arriva (dito trascinato fuori, finestra cambiata) il timer sblocca comunque le viste. */
+  function rilascia(dopo) { clearTimeout(S.timerPremuto); S.timerPremuto = setTimeout(function () { S.premuto = false; riprova(); }, dopo); }
+  document.addEventListener("pointerdown", function () { S.premuto = true; rilascia(1500); });
+  ["pointerup", "pointercancel"].forEach(function (ev) {
+    document.addEventListener(ev, function () { rilascia(150); });
+  });
+  document.addEventListener("focusout", function () { setTimeout(riprova, 200); });
+
+  /* ---------- sessioni e messaggi: nomi, in attesa, da leggere ---------- */
+  function sessione(id) { return (S.dati ? S.dati.sessioni : []).filter(function (s) { return s.id === id; })[0]; }
+  /* «Sessione 3 · Relazione trimestrale», oppure «Sessione 3» se non ha un nome. */
+  function nomeSessione(id) { var s = sessione(id); return "Sessione " + id + (s && s.nome ? " · " + s.nome : ""); }
+  function inCorso(s) { return s.in_corso != null ? !!s.in_corso : !s.fine; }
+  /* Dopo «chiudi» non c'è una sessione in corso: il filtro mostra l'ultima, dove sta il messaggio di pausa. */
+  function sessioneBase(d) { return d.sessione_corrente || (d.sessioni.length ? d.sessioni[0].id : null); }
+  /* «corrente» segue la sessione in corso; un numero è una sessione scelta nell'albero; «tutte» non filtra. */
+  function sessioneFiltro(d) {
+    if (S.filtro !== "corrente" && S.filtro !== "tutte" && sessione(Number(S.filtro))) return Number(S.filtro);
+    return sessioneBase(d);
+  }
+  /* Tre posti per un messaggio: aspetta la risposta (in cima), da leggere (mai letto), archivio (tutto il resto). */
+  function aspetta(m) { return m.stato === "aperto"; }
+  function nuovo(m) { return aspetta(m) || !m.letto; }
+  function lavori(d) { return Array.isArray(d.da_fare) ? d.da_fare : null; }
+  function regole(d) { return Array.isArray(d.regole) ? d.regole : null; }
+  function segnaLetto(m) {
+    if (m.letto || S.segnati[m.id]) return;
+    S.segnati[m.id] = true; m.letto = 1;
+    invia("/api/letto", { messaggio_id: m.id }).catch(function () { delete S.segnati[m.id]; });
+  }
+  function vai(vista) {
+    var cambia = S.vista !== vista;
+    S.vista = vista;
+    disegna(true);
+    if (cambia) window.scrollTo(0, 0);
+  }
+  /* Scelta nell'albero o nel menu «Mostra»: filtra l'archivio dei messaggi e la scheda delle sessioni. */
+  function scegliSessione(val) {
+    var d = S.dati;
+    if (val !== "tutte" && val !== "corrente" && Number(val) === sessioneBase(d)) val = "corrente";
+    S.filtro = val;
+    if (val !== "tutte") {
+      var id = sessioneFiltro(d);
+      if (id && !S.aperte[id]) { S.aperte[id] = true; carica().then(function () { disegna(true); }); }
+    }
+    disegna(true);
+  }
+  function menuSessioni(d, id) {
+    var sid = sessioneFiltro(d);
+    var sel = h("select", { class: "scelta", id: id, on: { change: function () { scegliSessione(sel.value); } } },
+      h("option", { value: "tutte", text: "Tutte le sessioni" }),
+      d.sessioni.map(function (s) {
+        return h("option", { value: s.id === sessioneBase(d) ? "corrente" : String(s.id), text: nomeSessione(s.id) + (inCorso(s) ? " · in corso" : "") });
+      }));
+    sel.value = S.filtro === "tutte" ? "tutte" : sid === sessioneBase(d) ? "corrente" : String(sid);
+    return h("div", { class: "filtro" }, h("label", { for: id, text: "Mostra" }), sel);
+  }
+  /* Quello che l'utente ha scritto qui e l'orchestratore non ha ancora letto. */
+  function nonLette(d) {
+    var q = 0;
+    d.messaggi.forEach(function (m) { m.risposte.forEach(function (r) { if ((r.origine === "pagina" || r.origine === "remoto") && !r.letto) q++; }); });
+    d.sessioni.forEach(function (s) { (s.compiti || []).forEach(function (c) { c.feedback.forEach(function (f) { if ((f.origine === "pagina" || f.origine === "remoto") && !f.letto) q++; }); }); });
+    /* Note libere, lavori nuovi, richieste di ripresa e regole: lo script li segna con «da_leggere»; se il campo manca non si contano. */
+    (d.note || []).concat(lavori(d) || [], regole(d) || []).forEach(function (x) { if (x.da_leggere === true) q++; });
+    return q;
+  }
+  /* I lavori consegnati che aspettano il giudizio dell'utente (nelle sessioni di cui la pagina ha i compiti). */
+  function daGiudicare(s) { return (s.compiti || []).filter(function (c) { return c.stato === "consegnato" && !c.servizio; }).length; }
+
+  /* ---------- disegno ---------- */
+  function disegna(forza) {
+    var d = S.dati; if (!d) return;
+    var y = window.scrollY;
+    var attesa = d.messaggi.filter(aspetta).length, daLeggere = d.messaggi.filter(nuovo).length;
+    /* La sessione in corso si apre da sola: al primo disegno e quando ne comincia una nuova con la pagina già aperta. */
+    if (d.sessione_corrente && d.sessione_corrente !== S.corrente) { S.corrente = d.sessione_corrente; S.aperte[d.sessione_corrente] = true; S.vediCorrente = true; }
+    /* Titolo, contatori, avvisi e albero si aggiornano sempre, anche con il cursore in un campo. */
+    document.title = (daLeggere ? "(" + daLeggere + ") " : "") + "Pannello · " + (d.progetto || "");
+    var iniziale = (String(d.progetto || "").trim().charAt(0) || "·").toUpperCase();
+    ["", "-m"].forEach(function (x) { $("nome-progetto" + x).textContent = d.progetto || ""; $("proj-iniziale" + x).textContent = iniziale; });
+    var proposte = d.regole_proposte || 0, attive = d.regole_attive || 0;
+    var giudizi = d.sessioni.reduce(function (t, s) { return t + daGiudicare(s); }, 0);
+    [["conta-msg", daLeggere, attesa > 0 || daLeggere > 0, daLeggere === 1 ? "1 messaggio nuovo" : daLeggere + " messaggi nuovi"],
+     ["conta-sess", giudizi, true, giudizi === 1 ? "1 lavoro consegnato da giudicare" : giudizi + " lavori consegnati da giudicare"],
+     ["conta-df", d.da_fare_sospesi || 0, false, tanti(d.da_fare_sospesi || 0, "lavoro in sospeso", "lavori in sospeso")],
+     /* Sulle regole il numero giallo è quello delle proposte da decidere; se non ce ne sono, quante regole valgono. */
+     ["conta-rg", proposte || attive, proposte > 0, proposte ? tanti(proposte, "regola proposta da decidere", "regole proposte da decidere") : tanti(attive, "regola attiva", "regole attive")]].forEach(function (c) {
+      var el = $(c[0]); el.hidden = !c[1]; el.textContent = c[1]; el.className = "tab-n" + (c[2] ? " att" : ""); el.title = c[3]; el.setAttribute("aria-label", c[3]);
+    });
+    $("avviso-msg").hidden = !(attesa && S.vista !== "messaggi");
+    $("avviso-testo").textContent = attesa === 1 ? "1 messaggio aspetta una tua risposta." : attesa + " messaggi aspettano una tua risposta.";
+    var sospese = nonLette(d), pm = $("promemoria");
+    pm.hidden = !sospese;
+    if (sospese) {
+      pm.textContent = "";
+      pm.appendChild(h("span", null, sospese === 1 ? "L'orchestratore non ha ancora letto 1 cosa che hai scritto qui. " : "L'orchestratore non ha ancora letto " + sospese + " cose che hai scritto qui. ",
+        "Scrivigli in chat: ", h("b", { text: "ti ho risposto" })));
+    }
+    disegnaAlbero(d, forza);
+    /* Le viste no: ridisegnarle toglierebbe il campo da sotto il cursore. */
+    if (!forza && occupato()) { S.sospeso = true; return; }
+    S.sospeso = false;
+    VISTE.forEach(function (v) {
+      $("nav-" + v).setAttribute("aria-selected", v === S.vista ? "true" : "false");
+      $("vista-" + v).hidden = v !== S.vista;
+    });
+    var v = $("vista-" + S.vista), fuoco = fuocoIn(v), scorri = scorrimenti(v);
+    v.textContent = "";
+    if (S.vista === "messaggi") disegnaMessaggi(d, v); else if (S.vista === "sessioni") disegnaSessioni(d, v); else if (S.vista === "regole") disegnaRegole(d, v); else disegnaDaFare(d, v);
+    rimettiScorrimenti(v, scorri);
+    rimettiFuoco(fuoco);
+    if (window.scrollY !== y) window.scrollTo(0, y);
+  }
+
+  /* ---------- albero delle sessioni ---------- */
+  function disegnaAlbero(d, forza) {
+    var u = $("albero"), a = document.activeElement;
+    /* Con il cursore nel campo del nome, o a metà clic, l'albero aspetta. */
+    if (!forza && (S.premuto || (a && u.contains(a) && a.tagName === "INPUT"))) { S.sospesoAlbero = true; return; }
+    S.sospesoAlbero = false;
+    var fuoco = a && u.contains(a) && a.id ? a.id : "", alto = u.scrollTop;
+    u.textContent = "";
+    var nuovi = {};
+    d.messaggi.forEach(function (m) { if (nuovo(m)) nuovi[m.sessione_id] = (nuovi[m.sessione_id] || 0) + 1; });
+    var scelta = S.filtro === "tutte" ? null : sessioneFiltro(d);
+    u.appendChild(h("li", { class: "tree-li" + (scelta ? "" : " active") },
+      h("button", { class: "tree-item", id: "albero-tutte", type: "button", "aria-pressed": scelta ? "false" : "true", on: { click: function () { scegliSessione("tutte"); } } },
+        h("span", { class: "tree-n" }, icona("tutte")), h("span", { class: "tree-name", text: "Tutte le sessioni" }))));
+    d.sessioni.forEach(function (s) {
+      if (S.rinominaDove[s.id] === "albero" && s.id in S.rinomina) { u.appendChild(h("li", { class: "tree-li" }, cellaNome(s, "albero"))); return; }
+      var q = nuovi[s.id] || 0;
+      u.appendChild(h("li", { class: "tree-li edita" + (s.id === scelta ? " active" : "") },
+        h("button", { class: "tree-item", id: "albero-" + s.id, type: "button", "aria-pressed": s.id === scelta ? "true" : "false",
+          title: inCorso(s) ? "In corso" : null, on: { click: function () { scegliSessione(String(s.id)); } } },
+          h("span", { class: "tree-n", text: String(s.id) }), h("span", { class: "tree-name", text: s.nome || "Sessione " + s.id }),
+          inCorso(s) ? h("span", { class: "live", role: "img", "aria-label": "in corso" }) : null,
+          q ? h("span", { class: "tree-badge", "aria-label": q + (q === 1 ? " messaggio nuovo" : " messaggi nuovi"), text: String(q) }) : null),
+        h("button", { class: "tree-edit", id: "a-nome-" + s.id, type: "button", title: "Cambia nome", "aria-label": "Cambia nome della sessione " + s.id,
+          on: { click: function () { apriRinomina(s, "albero"); } } }, icona("matita"))));
+    });
+    /* L'albero resta dov'era; all'apertura, o quando comincia una sessione nuova, porta in vista quella in corso. */
+    u.scrollTop = alto;
+    var li = S.vediCorrente && $("albero-" + d.sessione_corrente) ? $("albero-" + d.sessione_corrente).parentNode : null;
+    if (li) {
+      S.vediCorrente = false;
+      if (li.offsetTop < u.scrollTop || li.offsetTop + li.offsetHeight > u.scrollTop + u.clientHeight)
+        u.scrollTop = li.offsetTop - Math.max(0, (u.clientHeight - li.offsetHeight) / 2);
+    }
+    rimettiFuoco(fuoco);
+  }
+
+  /* ---------- messaggi ---------- */
+  function disegnaMessaggi(d, v) {
+    var attesa = d.messaggi.filter(aspetta);
+    var nuove = d.messaggi.filter(function (m) { return !aspetta(m) && !m.letto; }).reverse();
+    var vecchi = d.messaggi.filter(function (m) { return !aspetta(m) && m.letto; }).reverse();
+    var q = attesa.length;
+    v.appendChild(h("header", { class: "eroe" + (q ? " att" : "") },
+      h("div", { class: "eroe-n", "aria-hidden": "true" }, q ? String(q) : icona("ok")),
+      h("div", null,
+        h("h1", { text: q === 0 ? "Niente aspetta una tua risposta" : q === 1 ? "1 messaggio aspetta una tua risposta" : q + " messaggi aspettano una tua risposta" }),
+        h("p", { text: q ? "Rispondi qui sotto. Poi scrivi in chat: ti ho risposto."
+          : nuove.length ? "Qui sotto " + (nuove.length === 1 ? "c'è 1 comunicazione" : "ci sono " + nuove.length + " comunicazioni") + " da leggere."
+          : "Quando l'orchestratore ha una domanda per te, compare qui." }))));
+    /* Un messaggio in attesa mostrato a pagina visibile è letto. */
+    attesa.forEach(function (m) {
+      if (document.visibilityState === "visible") segnaLetto(m);
+      v.appendChild(schedaAttesa(m, d));
+    });
+    if (nuove.length) {
+      v.appendChild(h("h2", { class: "sez" }, "Da leggere", h("span", { class: "tab-n att", text: String(nuove.length) })));
+      nuove.forEach(function (m) { v.appendChild(schedaDaLeggere(m, d)); });
+    }
+    /* Già risposti e letti: chiusi, si aprono con un clic. */
+    var mostra = vecchi.filter(function (m) { return S.filtro === "tutte" || m.sessione_id === sessioneFiltro(d); });
+    var sec = h("section", { class: "archivio" },
+      h("button", { class: "arch-testa", id: "apri-archivio", type: "button", "aria-expanded": S.archivio ? "true" : "false",
+        on: { click: function () { S.archivio = !S.archivio; disegna(true); } } },
+        icona("chev", "chev"), h("span", { text: "Già risposti e letti" }), h("span", { class: "tab-n", text: String(vecchi.length) })));
+    if (S.archivio) {
+      var dentro = h("div", { class: "arch-dentro" });
+      if (d.sessioni.length > 1) dentro.appendChild(menuSessioni(d, "filtro-msg"));
+      if (!mostra.length) dentro.appendChild(h("div", { class: "vuoto" }, h("b", { text: vecchi.length ? "Nessun messaggio di questa sessione" : "Ancora niente" }),
+        vecchi.length ? "Scegli «Tutte le sessioni» per vedere gli altri." : "Qui finiscono i messaggi a cui hai risposto e le comunicazioni che hai letto."));
+      mostra.forEach(function (m) { dentro.appendChild(rigaMessaggio(m, d)); });
+      sec.appendChild(dentro);
+    }
+    v.appendChild(sec);
+    /* Le note libere dell'utente: in fondo, chiuse, dalla più recente. */
+    var note = Array.isArray(d.note) ? d.note : [];
+    if (note.length) {
+      var sn = h("section", { class: "archivio", style: "margin-top:12px" },
+        h("button", { class: "arch-testa", id: "apri-note", type: "button", "aria-expanded": S.note ? "true" : "false",
+          on: { click: function () { S.note = !S.note; disegna(true); } } },
+          icona("chev", "chev"), h("span", { text: "Le tue note" }), h("span", { class: "tab-n", text: String(note.length) })));
+      if (S.note) sn.appendChild(h("div", { class: "arch-dentro" }, note.map(function (x) {
+        return h("article", { class: "riga nota-utente", id: "nota-utente-" + x.id },
+          h("div", { class: "riga-sotto" },
+            x.da_leggere === true ? pill("st-wait", "L'orchestratore non l'ha ancora letta") : x.da_leggere === false ? pill("st-ok", "Letta dall'orchestratore") : null,
+            h("span", { class: "quando", text: quandoBreve(x.creato) + (x.origine === "remoto" ? " · da remoto" : "") + (x.sessione_id ? " · " + nomeSessione(x.sessione_id) : "") })),
+          h("div", { class: "msg-testo", text: x.testo || "" }));
+      })));
+      v.appendChild(sn);
+    }
+  }
+
+  /* La prima riga fa da titolo, il resto da testo. Una prima riga lunga resta tutta nel testo. */
+  function spezza(t) {
+    var righe = String(t || "").split("\n"), i = 0;
+    while (i < righe.length && !righe[i].trim()) i++;
+    var prima = (righe[i] || "").replace(/\*\*/g, "").trim();
+    if (!prima || prima.length > 140) return { titolo: "", corpo: String(t || "").trim() };
+    return { titolo: prima, corpo: righe.slice(i + 1).join("\n").trim() };
+  }
+  function primaRiga(t) {
+    var r = (String(t || "").split("\n").filter(function (x) { return x.trim(); })[0] || "").replace(/\*\*/g, "").trim();
+    return r.length > 200 ? r.slice(0, 200) + "…" : r;
+  }
+  function altraSessione(m, d) { return m.sessione_id !== d.sessione_corrente ? " · " + nomeSessione(m.sessione_id) : ""; }
+  /* Le risposte con origine «rinvio» non sono dell'utente: le ha scritte lo script quando il lavoro è tornato in sospeso. */
+  function rinvio(r) { return r.origine === "rinvio"; }
+  function lavoroRinvio(m, r) { var x = /rinvio del lavoro (\d+)/.exec(r.testo || ""); return x ? x[1] : m.da_fare_id ? String(m.da_fare_id) : ""; }
+  function statoMessaggio(m) {
+    if (aspetta(m)) return pill("st-wait", "Aspetta la tua risposta");
+    if (m.stato === "informativo") return pill("st-off", "Comunicazione");
+    if (m.stato === "chiuso" && !m.risposte.length) return pill("st-off", "Chiuso senza risposta");
+    /* Senza risposte ma «risposto»: lo ha chiuso il giudizio dato sul lavoro dell'agente. */
+    if (m.stato === "risposto" && !m.risposte.length) return pill("st-ok", "Hai dato il giudizio sul lavoro");
+    if (m.da_fare_id || (m.risposte.length && m.risposte.every(rinvio))) return pill("st-poi", "Rimandato: è nei Da fare");
+    return pill("st-ok", "Hai risposto");
+  }
+  function metaMessaggio(m) {
+    return h("p", { class: "d-meta", text: "Messaggio " + m.id + " · " + quando(m.creato) + " · " + nomeSessione(m.sessione_id) });
+  }
+
+  function schedaAttesa(m, d) {
+    var p = spezza(m.testo), f = formRisposta(m, d);
+    return h("article", { class: "card att", id: "msg-" + m.id },
+      h("div", { class: "card-top" }, statoMessaggio(m), h("span", { class: "quando", text: quandoBreve(m.creato) + altraSessione(m, d) })),
+      p.titolo ? h("h2", { class: "msg-titolo", text: p.titolo }) : null,
+      p.corpo ? testo(h("div", { class: "msg-testo" }), p.corpo) : null,
+      f.gruppo, f.resto, metaMessaggio(m));
+  }
+
+  function schedaDaLeggere(m, d) {
+    var p = spezza(m.testo), f = S.rispondi[m.id] ? formRisposta(m, d) : null;
+    return h("article", { class: "card info", id: "msg-" + m.id },
+      h("div", { class: "card-top" }, statoMessaggio(m), h("span", { class: "quando", text: quandoBreve(m.creato) + altraSessione(m, d) })),
+      p.titolo ? h("h2", { class: "msg-titolo", text: p.titolo }) : null,
+      p.corpo ? testo(h("div", { class: "msg-testo" }), p.corpo) : null,
+      f ? f.gruppo : null, f ? f.resto : null,
+      h("div", { class: "azioni", style: "margin-top:16px" },
+        h("button", { class: "btn", id: "letto-" + m.id, type: "button", on: { click: function () { segnaLetto(m); delete S.rispondi[m.id]; disegna(true); } } }, icona("ok"), "Ho letto"),
+        f ? null : h("button", { class: "btn tenue", id: "rispondi-" + m.id, type: "button", text: "Rispondi",
+          on: { click: function () { S.rispondi[m.id] = true; disegna(true); var a = $("risposta-" + m.id); if (a) a.focus(); } } })));
+  }
+
+  function rigaMessaggio(m, d) {
+    var espanso = !!S.espansi[m.id];
+    var card = h("article", { class: "riga" + (espanso ? " open" : ""), id: "msg-" + m.id },
+      h("button", { class: "riga-testa", id: "testa-msg-" + m.id, type: "button", "aria-expanded": espanso ? "true" : "false",
+        on: { click: function () { if (S.espansi[m.id]) { delete S.espansi[m.id]; delete S.errori["m" + m.id]; } else S.espansi[m.id] = true; disegna(true); } } },
+        icona("chev", "chev"),
+        h("span", { class: "riga-corpo" }, h("span", { class: "t1", text: primaRiga(m.testo) || "Messaggio " + m.id }),
+          h("span", { class: "riga-sotto" }, statoMessaggio(m), h("span", { class: "quando", text: quandoBreve(m.creato) + altraSessione(m, d) })))));
+    if (!espanso) return card;
+    var f = formRisposta(m, d), dentro = h("div", { class: "riga-dentro" }, testo(h("div", { class: "msg-testo" }), m.testo));
+    if (m.risposte.length) {
+      dentro.appendChild(h("div", { class: "d-label", text: "Le risposte date" }));
+      dentro.appendChild(h("ul", { class: "reps" }, m.risposte.map(function (r) {
+        var o = m.opzioni.filter(function (x) { return x.id === r.opzione_id; })[0];
+        var chi = !rinvio(r) ? "Tu" : "Chiuso perché il lavoro è stato rimandato";
+        return h("li", null, h("span", { class: "rep-when", text: chi + " · " + quandoBreve(r.creato) + (r.origine === "remoto" ? " · da remoto" : r.origine === "chat" ? " · in chat" : "") }),
+          h("span", { class: "rep-what" }, o ? h("b", { text: "Scelta: " + o.titolo }) : null, r.testo ? h("span", { text: r.testo }) : null));
+      })));
+      dentro.appendChild(h("div", { class: "d-label", text: "Vuoi aggiungere qualcosa?" }));
+    }
+    if (f.gruppo) dentro.appendChild(f.gruppo);
+    dentro.appendChild(f.resto);
+    dentro.appendChild(metaMessaggio(m));
+    card.appendChild(dentro);
+    return card;
+  }
+
+  function formRisposta(m, d) {
+    var chiave = "m" + m.id, err = erroreRiga(chiave), consegna = aspetta(m) && m.compito_id && !m.opzioni.length;
+    var area = h("textarea", { class: "area", id: "risposta-" + m.id, rows: "3", "aria-label": "Risposta al messaggio " + m.id,
+      placeholder: m.opzioni.length ? "Vuoi aggiungere qualcosa? Scrivilo qui (anche se nessuna opzione va bene)" : consegna ? "Se c'è qualcosa da cambiare, scrivilo qui" : aspetta(m) ? "Scrivi qui la tua risposta" : "Scrivi qui all'orchestratore" });
+    area.value = S.bozze[chiave] || "";
+    area.addEventListener("input", function () { S.bozze[chiave] = area.value; });
+    var gruppo = null;
+    if (m.opzioni.length) {
+      gruppo = h("fieldset", { class: "opzioni" }, h("legend", { class: "d-label" }, "Scegli un'opzione ", h("span", { text: "· un secondo clic toglie la scelta" })));
+      m.opzioni.forEach(function (o) {
+        var r = h("input", { type: "radio", name: "opz-" + m.id, value: o.id, id: "opz-" + m.id + "-" + o.id });
+        if (S.scelte[m.id] === o.id) r.checked = true;
+        /* Un secondo clic sull'opzione già scelta la toglie. */
+        r.addEventListener("click", function () {
+          if (S.scelte[m.id] === o.id) { r.checked = false; delete S.scelte[m.id]; } else S.scelte[m.id] = o.id;
+        });
+        gruppo.appendChild(h("label", { class: "opz" + (o.consigliata ? " consigliata" : ""), for: r.id }, r, h("span", null,
+          h("b", null, o.titolo, o.consigliata ? h("span", { class: "rec-tag", text: "Consigliata" }) : null),
+          o.dettaglio ? h("span", { class: "det", text: o.dettaglio }) : null)));
+      });
+    }
+    /* Dopo l'invio la scheda esce da quelle in attesa: la pagina torna in cima, dove il conto è sceso e c'è la prossima. */
+    function fatto(t) {
+      var inCima = aspetta(m);
+      delete S.bozze[chiave]; delete S.scelte[m.id]; delete S.rispondi[m.id]; togliFuoco(); conferma(t);
+      return carica().then(function () { if (inCima && S.vista === "messaggi") { disegna(true); window.scrollTo(0, 0); } });
+    }
+    var bottone = h("button", { class: "btn primary", id: "invia-" + m.id, type: "button", text: "Invia risposta", disabled: !!S.inviando["risposta" + m.id] });
+    bottone.addEventListener("click", function () {
+      if (S.inviando["risposta" + m.id]) return;
+      var t = area.value.trim(), scelta = S.scelte[m.id] || null;
+      if (!t && !scelta) { err.metti(m.opzioni.length ? "Scegli un'opzione o scrivi una risposta." : consegna ? "Scrivi cosa cambiare, oppure premi «Va bene»." : "Scrivi una risposta."); return; }
+      var p = inviaUna("risposta" + m.id, "/api/risposta", { messaggio_id: m.id, opzione_id: scelta, testo: t });
+      bottone.disabled = true; err.metti("");
+      p.then(function () { return fatto("Risposta inviata"); }).catch(function (e) { bottone.disabled = false; err.metti(msgErrore(e)); });
+    });
+    /* Un messaggio di consegna senza opzioni chiede «va bene o cosa cambio?»: «Va bene» salva il giudizio sul lavoro
+       dell'agente, come nella scheda delle sessioni, e il messaggio si chiude. */
+    var vaBene = null, guarda = null;
+    if (consegna) {
+      vaBene = h("button", { class: "btn ok", id: "va-bene-" + m.id, type: "button", disabled: !!S.inviando["ok" + m.id] }, icona("ok"), "Va bene");
+      vaBene.addEventListener("click", function () {
+        var p = inviaUna("ok" + m.id, "/api/feedback", { compito_id: m.compito_id, testo: area.value.trim() || "Va bene.", esito: "ok" });
+        if (!p) return;
+        vaBene.disabled = true; err.metti("");
+        p.then(function () { return fatto("Fatto: hai detto che va bene"); }).catch(function (e) { vaBene.disabled = false; err.metti(msgErrore(e)); });
+      });
+    }
+    if (m.compito_id) guarda = h("button", { class: "btn tenue", id: "guarda-" + m.id, type: "button", on: { click: function () { mostraCompito(m.sessione_id, m.compito_id); } } }, "Guarda il lavoro", icona("vai"));
+    /* «Lo facciamo dopo» manda il messaggio nei «Da fare»; se c'è già, porta a quel lavoro. Con un server vecchio non c'è. */
+    var dopo = null;
+    /* Un messaggio chiuso dal rinvio è già nei «Da fare» con il suo lavoro: il numero sta nel testo della risposta automatica. */
+    var rinviato = m.risposte.filter(rinvio).map(function (r) { var x = /rinvio del lavoro (\d+)/.exec(r.testo || ""); return x ? Number(x[1]) : 0; }).filter(Boolean).pop();
+    var dfId = m.da_fare_id || rinviato;
+    if (dfId) {
+      dopo = h("button", { class: "btn tenue", id: "vai-df-" + m.id, type: "button", on: { click: function () { mostraLavoro(dfId); } } }, "Vedi nei Da fare", icona("vai"));
+    } else if (lavori(d) && !m.regola_id) {
+      /* Una proposta di regola non si rimanda: aspetta già nella scheda «Regole». Un messaggio di un compito che appartiene già a un lavoro rimanda tutto quel lavoro: il bottone lo dice. */
+      dopo = h("button", { class: "btn", id: "dopo-" + m.id, type: "button", text: m.lavoro_id ? "Rimanda tutto il lavoro" : "Lo facciamo dopo", disabled: !!S.inviando["dopo" + m.id],
+        title: "Lo sposta nei Da fare: resta lì finché non chiedi di riprenderlo" });
+      dopo.addEventListener("click", function () {
+        var p = inviaUna("dopo" + m.id, "/api/da-fare-messaggio", { messaggio_id: m.id });
+        if (!p) return;
+        dopo.disabled = true; err.metti("");
+        p.then(function () { return fatto("Spostato nei Da fare"); })
+          .catch(function (e) { dopo.disabled = false; err.metti(msgErrore(e)); carica(); });
+      });
+    }
+    if (m.regola_id) guarda = h("button", { class: "btn tenue", id: "vai-rg-" + m.id, type: "button", on: { click: function () { mostraRegola(m.regola_id); } } }, "Vedi nelle Regole", icona("vai"));
+    return { gruppo: gruppo, resto: h("div", { class: "compose" }, area, h("div", { class: "azioni" }, vaBene, bottone, dopo, guarda), err) };
+  }
+
+  /* Dal messaggio al suo lavoro: scheda «Da fare», riga aperta e in vista. */
+  function mostraLavoro(id) {
+    var l = (lavori(S.dati) || []).filter(function (x) { return x.id === id; })[0];
+    if (l && l.stato !== "sospeso") S.tuttiLavori = true;
+    S.lavori[id] = true;
+    vai("dafare");
+    var t = $("testa-lav-" + id);
+    if (t) { t.focus({ preventScroll: true }); $("lav-" + id).scrollIntoView({ block: "start", behavior: "smooth" }); }
+  }
+  /* Dal messaggio che la propone alla regola. */
+  function mostraRegola(id) {
+    var r = (regole(S.dati) || []).filter(function (x) { return x.id === id; })[0];
+    if (r && (r.stato === "tolta" || r.stato === "rifiutata")) S.regoleVecchie = true;
+    vai("regole");
+    if ($("regola-" + id)) $("regola-" + id).scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+  /* Dal messaggio di consegna al lavoro dell'agente: scheda «Sessioni», sessione e agente aperti e in vista. */
+  function mostraCompito(sid, cid) {
+    S.aperte[sid] = true; S.compiti[cid] = true;
+    S.filtro = sid === sessioneBase(S.dati) ? "corrente" : String(sid);
+    vai("sessioni");
+    carica().then(function () {
+      disegna(true);
+      var t = $("compito-" + cid);
+      if (t) { t.focus({ preventScroll: true }); t.scrollIntoView({ block: "start", behavior: "smooth" }); }
+    });
+  }
+
+  /* ---------- da fare ---------- */
+  var TIPI_STORIA = { nato: "Nato", ripreso: "Ripreso", lavoro: "Lavoro", rimandato: "Rimandato", nota: "Nota", fatto: "Fatto", legato: "Agente al lavoro" };
+  var PUNTO = /^\s*[-*•]\s+/;
+  /* «Cosa resta» è testo normale: le righe che cominciano con un trattino diventano un elenco puntato. */
+  function testoResta(t) {
+    var box = h("div", { class: "resta" }), ul = null;
+    String(t || "").replace(/\r\n/g, "\n").split("\n").forEach(function (r) {
+      if (!r.trim()) { ul = null; return; }
+      if (PUNTO.test(r)) { if (!ul) box.appendChild(ul = h("ul")); ul.appendChild(testo(h("li"), r.replace(PUNTO, "").trim())); }
+      else { ul = null; box.appendChild(testo(h("p"), r.trim())); }
+    });
+    return box;
+  }
+
+  function disegnaDaFare(d, v) {
+    var tutti = lavori(d);
+    v.appendChild(h("header", { class: "testa" }, h("h1", { text: "Da fare" }), h("p", { text: "I lavori rimandati restano qui finché non chiedi di riprenderli." })));
+    if (tutti) v.appendChild(nuovoLavoro());
+    var altri = (tutti || []).filter(function (l) { return l.stato !== "sospeso"; }).length;
+    if (altri) {
+      var spunta = h("input", { type: "checkbox", id: "df-tutti" });
+      spunta.checked = S.tuttiLavori;
+      spunta.addEventListener("change", function () { S.tuttiLavori = spunta.checked; disegna(true); });
+      v.appendChild(h("label", { class: "interruttore", for: "df-tutti" }, spunta, h("span", { class: "sw", "aria-hidden": "true" }), "Mostra anche quelli in lavorazione e quelli fatti (" + altri + ")"));
+    }
+    var lista = (tutti || []).filter(function (l) { return S.tuttiLavori || l.stato === "sospeso"; });
+    if (!lista.length) {
+      v.appendChild(h("div", { class: "vuoto" }, h("b", { text: tutti && tutti.length ? "Nessun lavoro in sospeso" : "Nessun lavoro da fare" }),
+        "Qui compaiono i lavori che rimandi con «Lo facciamo dopo» e quelli che aggiungi tu."));
+      return;
+    }
+    lista.forEach(function (l) { v.appendChild(rigaLavoro(l)); });
+  }
+
+  function nuovoLavoro() {
+    var err = erroreRiga("dfnuovo");
+    var titolo = h("input", { class: "campo", type: "text", id: "df-titolo", maxlength: "200", placeholder: "Titolo del lavoro", "aria-label": "Titolo del lavoro da fare" });
+    var area = h("textarea", { class: "area bassa", id: "df-testo", rows: "2", placeholder: "Cosa c'è da fare (puoi lasciarlo vuoto)", "aria-label": "Cosa c'è da fare" });
+    titolo.value = S.bozze.dfT || ""; area.value = S.bozze.dfX || "";
+    function segna() { S.bozze.dfT = titolo.value; S.bozze.dfX = area.value; }
+    titolo.addEventListener("input", segna); area.addEventListener("input", segna);
+    var bottone = h("button", { class: "btn primary", id: "df-aggiungi", type: "button", disabled: !!S.inviando.dfnuovo }, icona("piu"), "Aggiungi ai Da fare");
+    function manda() {
+      /* Due Invio di fila mandano una richiesta sola. */
+      var p = inviaUna("dfnuovo", "/api/da-fare-nuovo", { titolo: titolo.value.trim(), testo: area.value.trim() });
+      if (!p) return;
+      bottone.disabled = true; err.metti("");
+      p.then(function () {
+        delete S.bozze.dfT; delete S.bozze.dfX;
+        togliFuoco(); conferma("Lavoro aggiunto");
+        return carica();
+      }).then(function () { disegna(true); }).catch(function (e) { bottone.disabled = false; err.metti(msgErrore(e)); });
+    }
+    bottone.addEventListener("click", manda);
+    titolo.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); manda(); } });
+    return h("div", { class: "card aggiungi" }, h("h2", { text: "Aggiungi un lavoro da fare" }), titolo, area, h("div", { class: "azioni" }, bottone), err);
+  }
+
+  function statoLavoro(l) {
+    var out = [];
+    if (l.stato === "in_lavorazione") out.push(pill("st-run", "In lavorazione"));
+    else if (l.stato === "fatto") out.push(pill("st-ok", "Fatto"));
+    else out.push(pill("st-poi", l.volte_rimandato > 0 ? "Rimandato " + volte(l.volte_rimandato) : "In sospeso"));
+    if (l.richiesta_ripresa) out.push(pill("st-wait", "Hai chiesto di riprenderlo"));
+    return h("span", { class: "pile" }, out);
+  }
+
+  function rigaLavoro(l) {
+    var aperto = !!S.lavori[l.id], err = erroreRiga("l" + l.id);
+    /* Sotto il titolo la prima riga di cosa resta che comincia con «Resta», altrimenti la prima, se non ripete il titolo. */
+    var righe = String(l.resta || "").split("\n").map(function (x) { return x.replace(/\*\*/g, "").replace(PUNTO, "").trim(); })
+      .filter(function (x) { return x && x !== String(l.titolo || "").trim(); });
+    var riassunto = righe.filter(function (x) { return /^resta/i.test(x); })[0] || righe[0] || "";
+    var card = h("article", { class: "riga" + (aperto ? " open" : ""), id: "lav-" + l.id },
+      h("button", { class: "riga-testa", id: "testa-lav-" + l.id, type: "button", "aria-expanded": aperto ? "true" : "false",
+        on: { click: function () { if (S.lavori[l.id]) { delete S.lavori[l.id]; delete S.errori["l" + l.id]; } else S.lavori[l.id] = true; disegna(true); } } },
+        icona("chev", "chev"),
+        h("span", { class: "riga-corpo" }, h("span", { class: "t1", text: l.titolo || "Lavoro " + l.id }), riassunto ? h("span", { class: "t2", text: riassunto }) : null,
+          h("span", { class: "riga-sotto" }, statoLavoro(l), h("span", { class: "quando", text: (l.rimandato ? "rimandato il " + giorno(l.rimandato) : "nato il " + giorno(l.creato)) + (l.sessione_id ? " · " + nomeSessione(l.sessione_id) : "") })))));
+    var riprendi = null;
+    if (l.stato !== "in_lavorazione") {
+      /* Su un lavoro fatto la stessa richiesta si chiama «Riapri». */
+      riprendi = h("button", { class: l.stato === "fatto" || l.richiesta_ripresa ? "btn piccolo" : "btn primary piccolo", id: "riprendi-" + l.id, type: "button",
+        text: l.richiesta_ripresa ? "Ripresa chiesta" : l.stato === "fatto" ? "Riapri" : "Riprendi ora", disabled: !!(l.richiesta_ripresa || S.inviando["riprendi" + l.id]) });
+      if (!l.richiesta_ripresa) riprendi.addEventListener("click", function () {
+        var p = inviaUna("riprendi" + l.id, "/api/da-fare-riprendi", { da_fare_id: l.id });
+        if (!p) return;
+        riprendi.disabled = true; err.metti("");
+        p.then(function () { conferma("Richiesta di ripresa inviata"); return carica(); })
+          .catch(function (e) { riprendi.disabled = false; err.metti(msgErrore(e)); carica(); });
+      });
+      card.appendChild(h("div", { class: "riga-piede azioni" }, riprendi, aperto ? null : err));
+    }
+    if (!aperto) return card;
+    var meta = "Lavoro " + l.id + " · nato il " + quando(l.creato) + (l.messaggio_id ? " dal messaggio " + l.messaggio_id : "") +
+      (l.stato === "in_lavorazione" && l.sessione_lavoro ? " · in lavorazione nella sessione " + l.sessione_lavoro : "") +
+      (l.stato === "fatto" && l.fine ? " · fatto il " + quando(l.fine) : "") +
+      (l.richiesta_ripresa ? " · ripresa chiesta " + quandoBreve(l.richiesta_ripresa_quando) : "");
+    var storia = (l.storia || []).slice().sort(function (a, b) { return String(a.quando).localeCompare(String(b.quando)) || a.id - b.id; });
+    var dentro = h("div", { class: "riga-dentro" },
+      h("div", { class: "blocks" },
+        h("div", { class: "block" }, h("div", { class: "d-label", text: "Cosa resta" }),
+          String(l.resta || "").trim() ? testoResta(l.resta) : h("p", { class: "nota", text: "—" })),
+        h("div", { class: "block" }, h("div", { class: "d-label", text: "Già fatto" }),
+          storia.length ? h("ul", { class: "tl" }, storia.map(function (x) {
+            /* I messaggi chiusi dal rinvio li dice già il testo della voce. */
+            var cosa = testo(h("span", { class: "tl-what" }, h("b", { text: TIPI_STORIA[x.tipo] || x.tipo || "" }), x.testo ? (/\n/.test(x.testo) ? "\n" : " · ") : null), x.testo);
+            return h("li", null, h("span", { class: "tl-meta" }, h("span", { text: quandoBreve(x.quando) }), x.sessione_id ? h("span", { text: "Sessione " + x.sessione_id }) : null,
+              x.agente ? h("span", { text: x.agente }) : null), cosa);
+          })) : h("p", { class: "nota", text: "Ancora niente." }))));
+    var chiave = "n" + l.id;
+    var area = h("textarea", { class: "area bassa", id: "nota-" + l.id, rows: "2", placeholder: "Aggiungi una nota per l'orchestratore", "aria-label": "Nota sul lavoro " + l.id });
+    area.value = S.bozze[chiave] || "";
+    area.addEventListener("input", function () { S.bozze[chiave] = area.value; });
+    var salva = h("button", { class: "btn", id: "salva-nota-" + l.id, type: "button", text: "Salva nota", disabled: !!S.inviando["nota" + l.id] });
+    salva.addEventListener("click", function () {
+      if (S.inviando["nota" + l.id]) return;
+      var t = area.value.trim();
+      if (!t) { err.metti("Scrivi la nota."); return; }
+      var p = inviaUna("nota" + l.id, "/api/da-fare-nota", { da_fare_id: l.id, testo: t });
+      salva.disabled = true; err.metti("");
+      p.then(function () { delete S.bozze[chiave]; togliFuoco(); conferma("Nota salvata"); return carica(); })
+        .catch(function (e) { salva.disabled = false; err.metti(msgErrore(e)); });
+    });
+    dentro.appendChild(h("div", { class: "df-azioni" }, area, h("div", { class: "azioni" }, salva), err));
+    dentro.appendChild(h("p", { class: "d-meta", text: meta }));
+    card.appendChild(dentro);
+    return card;
+  }
+
+  /* ---------- regole ---------- */
+  var MAX_REGOLA = 500;
+  function disegnaRegole(d, v) {
+    var tutte = regole(d);
+    v.appendChild(h("header", { class: "testa" }, h("h1", { text: "Regole" }),
+      h("p", { text: "Valgono in tutte le sessioni di questa cartella, per l'orchestratore e per gli agenti." })));
+    if (!tutte) {
+      v.appendChild(h("div", { class: "vuoto" }, h("b", { text: "La pagina è di una versione precedente" }), "Chiedi all'orchestratore di riaccenderla."));
+      return;
+    }
+    var stato = function (x) { return tutte.filter(function (r) { return x.indexOf(r.stato) >= 0; }); };
+    var proposte = stato(["proposta"]), attive = stato(["attiva"]), vecchie = stato(["tolta", "rifiutata"]);
+    proposte.forEach(function (r) { v.appendChild(schedaProposta(r)); });
+    v.appendChild(nuovaRegola());
+    if (attive.length) attive.forEach(function (r) { v.appendChild(rigaRegola(r)); });
+    else v.appendChild(h("div", { class: "vuoto" }, h("b", { text: "Nessuna regola" }),
+      "Scrivine una qui sopra. Quando l'orchestratore nota che una cosa la vuoi sempre in un certo modo, te la propone lui."));
+    if (!vecchie.length) return;
+    var sec = h("section", { class: "archivio" },
+      h("button", { class: "arch-testa", id: "apri-regole-vecchie", type: "button", "aria-expanded": S.regoleVecchie ? "true" : "false",
+        on: { click: function () { S.regoleVecchie = !S.regoleVecchie; disegna(true); } } },
+        icona("chev", "chev"), h("span", { text: "Tolte e rifiutate" }), h("span", { class: "tab-n", text: String(vecchie.length) })));
+    if (S.regoleVecchie) sec.appendChild(h("div", { class: "arch-dentro" }, vecchie.map(rigaRegola)));
+    v.appendChild(sec);
+  }
+
+  /* Una sola richiesta per volta per regola; l'errore resta accanto alla regola. */
+  function azioneRegola(r, azione, testoNuovo, fatto, bottone, err) {
+    var p = inviaUna("rg" + r.id, "/api/regola-" + azione, { regola_id: r.id, testo: testoNuovo || "" });
+    if (!p) return;
+    bottone.disabled = true; err.metti("");
+    p.then(function () {
+      delete S.cambiaRegola[r.id]; delete S.bozze["rg" + r.id];
+      togliFuoco(); conferma(fatto);
+      return carica();
+    }).then(function () { disegna(true); }).catch(function (e) { bottone.disabled = false; err.metti(msgErrore(e)); carica(); });
+  }
+  function campoRegola(id, chiave, valore, etichetta, invio) {
+    var area = h("textarea", { class: "area bassa", id: id, rows: "2", maxlength: String(MAX_REGOLA), "aria-label": etichetta });
+    area.value = chiave in S.bozze ? S.bozze[chiave] : valore;
+    area.addEventListener("input", function () { S.bozze[chiave] = area.value; });
+    /* Una regola è una frase sola: Invio la manda. */
+    area.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); invio(); } });
+    return area;
+  }
+
+  function nuovaRegola() {
+    var err = erroreRiga("rgnuova");
+    function manda() {
+      var t = area.value.trim();
+      if (!t) { err.metti("Scrivi la regola."); return; }
+      var p = inviaUna("rgnuova", "/api/regola-nuova", { testo: t });
+      if (!p) return;
+      bottone.disabled = true; err.metti("");
+      p.then(function () { delete S.bozze.rgnuova; togliFuoco(); conferma("Regola aggiunta"); return carica(); })
+        .then(function () { disegna(true); }).catch(function (e) { bottone.disabled = false; err.metti(msgErrore(e)); });
+    }
+    var area = campoRegola("rg-testo", "rgnuova", "", "Regola nuova", manda);
+    area.setAttribute("placeholder", "Per esempio: le email sempre sotto le 5 righe");
+    var bottone = h("button", { class: "btn primary", id: "rg-aggiungi", type: "button", disabled: !!S.inviando.rgnuova, on: { click: manda } }, icona("piu"), "Aggiungi regola");
+    return h("div", { class: "card aggiungi" }, h("h2", { text: "Aggiungi una regola" }), area, h("div", { class: "azioni" }, bottone), err);
+  }
+
+  function schedaProposta(r) {
+    var err = erroreRiga("rg" + r.id), fermo = !!S.inviando["rg" + r.id];
+    function si() {
+      var t = area.value.trim();
+      if (!t) { err.metti("Scrivi la regola, oppure premi «No»."); return; }
+      azioneRegola(r, "accetta", t, "Regola aggiunta", accetta, err);
+    }
+    var area = campoRegola("proposta-" + r.id, "rg" + r.id, r.testo, "Testo della regola proposta", si);
+    var accetta = h("button", { class: "btn ok", id: "accetta-" + r.id, type: "button", disabled: fermo, on: { click: si } }, icona("ok"), "Aggiungila");
+    var rifiuta = h("button", { class: "btn", id: "rifiuta-" + r.id, type: "button", text: "No", disabled: fermo,
+      on: { click: function () { azioneRegola(r, "rifiuta", "", "Proposta rifiutata", rifiuta, err); } } });
+    return h("article", { class: "card att", id: "regola-" + r.id },
+      h("div", { class: "card-top" }, pill("st-wait", "Regola proposta"), h("span", { class: "quando", text: quandoBreve(r.creato) + (r.sessione_id ? " · " + nomeSessione(r.sessione_id) : "") })),
+      r.perche ? h("div", { class: "msg-testo" }, r.perche) : null,
+      h("div", { class: "compose" }, area, h("div", { class: "azioni" }, accetta, rifiuta), err));
+  }
+
+  var ORIGINE_REGOLA = { pagina: "scritta da te qui", remoto: "scritta da te da remoto", chat: "chiesta da te in chat", orchestratore: "proposta dall'orchestratore" };
+  function rigaRegola(r) {
+    var chiave = "rg" + r.id, err = erroreRiga(chiave), attiva = r.stato === "attiva", fermo = !!S.inviando[chiave];
+    var sotto = h("span", { class: "riga-sotto" }, attiva ? null : pill("st-off", r.stato === "tolta" ? "Tolta" : "Rifiutata"),
+      r.da_leggere ? pill("st-wait", "L'orchestratore non l'ha ancora letta") : null,
+      h("span", { class: "quando", text: (ORIGINE_REGOLA[r.origine] || "") + " · " + quandoBreve(r.creato) }));
+    if (attiva && S.cambiaRegola[r.id]) {
+      var salva, area;
+      var manda = function () {
+        var t = area.value.trim();
+        if (!t) { err.metti("Scrivi la regola. Se non la vuoi più, premi Annulla e poi Togli."); return; }
+        azioneRegola(r, "cambia", t, "Regola cambiata", salva, err);
+      };
+      area = campoRegola("cambia-" + r.id, chiave, r.testo, "Testo della regola " + r.id, manda);
+      salva = h("button", { class: "btn primary piccolo", id: "salva-rg-" + r.id, type: "button", text: "Salva", disabled: fermo, on: { click: manda } });
+      var annulla = h("button", { class: "btn piccolo", id: "annulla-rg-" + r.id, type: "button", text: "Annulla",
+        on: { click: function () { delete S.cambiaRegola[r.id]; delete S.bozze[chiave]; err.metti(""); disegna(true); } } });
+      return h("article", { class: "riga open regola", id: "regola-" + r.id }, h("span", { class: "regola-n", text: "R" + r.id }),
+        h("div", { class: "regola-corpo regola-cambia" }, area, h("div", { class: "azioni" }, salva, annulla), err));
+    }
+    var bottoni;
+    if (attiva) {
+      var togli = h("button", { class: "btn piccolo", id: "togli-" + r.id, type: "button", text: "Togli", disabled: fermo,
+        on: { click: function () { azioneRegola(r, "togli", "", "Regola tolta", togli, err); } } });
+      bottoni = [h("button", { class: "btn piccolo", id: "cambia-rg-" + r.id, type: "button", text: "Cambia", disabled: fermo,
+        on: { click: function () { S.cambiaRegola[r.id] = true; disegna(true); var a = $("cambia-" + r.id); if (a) a.focus(); } } }), togli];
+    } else {
+      var rimetti = h("button", { class: "btn piccolo", id: "rimetti-" + r.id, type: "button", text: "Rimetti", disabled: fermo,
+        on: { click: function () { azioneRegola(r, "rimetti", "", "Regola rimessa", rimetti, err); } } });
+      bottoni = [rimetti];
+    }
+    return h("article", { class: "riga regola" + (attiva ? "" : " spenta"), id: "regola-" + r.id }, h("span", { class: "regola-n", text: "R" + r.id }),
+      h("div", { class: "regola-corpo" }, h("div", { class: "regola-testo", text: r.testo }),
+        r.perche && !attiva ? h("span", { class: "nota", text: r.perche }) : null, sotto, err),
+      h("div", { class: "azioni" }, bottoni));
+  }
+
+  /* ---------- sessioni ---------- */
+  function disegnaSessioni(d, v) {
+    var cor = sessione(d.sessione_corrente), sf = sessione(sessioneFiltro(d));
+    var scelta = S.filtro === "tutte" ? null : sessioneFiltro(d);
+    var sotto = cor ? nomeSessione(cor.id) + " · in corso da " + quandoBreve(cor.inizio) : "Nessuna sessione in corso";
+    if (scelta && sf && sf !== cor) sotto = nomeSessione(sf.id) + " · da " + quandoBreve(sf.inizio) + (sf.fine ? " a " + quandoBreve(sf.fine) : "");
+    v.appendChild(h("header", { class: "testa" }, h("h1", { text: "Sessioni e agenti" }), h("p", { text: sotto })));
+    if (!d.sessioni.length) {
+      v.appendChild(h("div", { class: "vuoto" }, h("b", { text: "Nessuna sessione" }), "Qui compaiono le sessioni di lavoro, con gli agenti e quanto hanno consumato."));
+      return;
+    }
+    var s0 = scelta ? sf : cor || sf;
+    if (s0) {
+      var g = daGiudicare(s0);
+      v.appendChild(h("section", { class: "stats", id: "kpi", "aria-label": "Numeri di " + nomeSessione(s0.id) },
+        [["Agenti", n(s0.agenti)], ["Costo", soldi(s0.costo)], ["Token spesi", compatto(s0.token)], g ? ["Da giudicare", String(g), "att"] : null].map(function (x) {
+          return x ? h("div", { class: "stat" + (x[2] ? " " + x[2] : "") }, h("div", { class: "stat-l", text: x[0] }), h("div", { class: "stat-v", text: x[1] })) : null;
+        })));
+    }
+    if (d.sessioni.length > 1) v.appendChild(menuSessioni(d, "filtro-sess"));
+    d.sessioni.forEach(function (s) {
+      if (scelta && s.id !== scelta) return;
+      var aperta = !!S.aperte[s.id];
+      var card = h("article", { class: "card sess", id: "sess-" + s.id },
+        h("div", { class: "sess-testa", id: "testa-sess-" + s.id, role: "button", tabindex: "0", "aria-expanded": aperta ? "true" : "false",
+          on: { click: function () { S.aperte[s.id] = !aperta; carica().then(function () { disegna(true); }); },
+                keydown: function (e) { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.currentTarget.click(); } } } },
+          icona("chev", "chev"),
+          h("div", { class: "sess-corpo" },
+            h("div", { class: "sess-nome" }, cellaNome(s, "tabella"), inCorso(s) ? pill("st-run", "In corso") : pill("st-off", "Chiusa")),
+            h("div", { class: "quando", text: "da " + quandoBreve(s.inizio) + (s.fine ? " a " + quandoBreve(s.fine) : "") }),
+            h("div", { class: "numeri" }, h("span", { text: tanti(s.agenti || 0, "agente", "agenti") }), h("span", { text: soldi(s.costo) }), h("span", { text: compatto(s.token) + " token" })))));
+      if (aperta) card.appendChild(dentroSessione(s, d));
+      v.appendChild(card);
+    });
+  }
+
+  /* Il nome della sessione: un clic lo apre in un campo, «Salva» lo registra nel database. Vuoto, torna «Sessione n».
+     Si cambia dall'albero o dalla riga della sessione: il campo compare solo dove è stato aperto. */
+  function apriRinomina(s, dove) {
+    S.rinomina[s.id] = s.nome || ""; S.rinominaDove[s.id] = dove; delete S.errori["nome" + s.id]; disegna(true);
+    var c = $((dove === "albero" ? "a-" : "") + "campo-nome-" + s.id); if (c) { c.focus({ preventScroll: true }); c.select(); }
+  }
+  function cellaNome(s, dove) {
+    var p = dove === "albero" ? "a-" : "";
+    var fermi = { click: function (e) { e.stopPropagation(); }, keydown: function (e) { e.stopPropagation(); } };
+    if (!(s.id in S.rinomina) || S.rinominaDove[s.id] !== dove) {
+      return h("button", { class: "nome-sess", id: "nome-" + s.id, type: "button", title: "Cambia nome", on: {
+        click: function (e) { e.stopPropagation(); apriRinomina(s, "tabella"); }, keydown: fermi.keydown } }, nomeSessione(s.id), icona("matita"));
+    }
+    var err = erroreRiga("nome" + s.id);
+    var campo = h("input", { type: "text", id: p + "campo-nome-" + s.id, maxlength: "80", placeholder: "Nome della sessione", "aria-label": "Nome della sessione " + s.id });
+    campo.value = S.rinomina[s.id];
+    campo.addEventListener("input", function () { S.rinomina[s.id] = campo.value; });
+    function chiudi() { delete S.rinomina[s.id]; delete S.rinominaDove[s.id]; delete S.errori["nome" + s.id]; togliFuoco(); }
+    var salva = h("button", { class: "btn primary piccolo", id: p + "salva-nome-" + s.id, type: "button", text: "Salva", disabled: !!S.inviando["nome" + s.id] });
+    function manda() {
+      var q = inviaUna("nome" + s.id, "/api/nome-sessione", { sessione_id: s.id, nome: campo.value });
+      if (!q) return;
+      salva.disabled = true; err.metti("");
+      q.then(function () { chiudi(); conferma("Nome salvato"); return carica(); }).then(function () { disegna(true); })
+        .catch(function (e) { salva.disabled = false; err.metti(msgErrore(e)); });
+    }
+    salva.addEventListener("click", manda);
+    campo.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); manda(); } else if (e.key === "Escape") { chiudi(); disegna(true); }
+    });
+    var annulla = h("button", { class: "btn piccolo", id: p + "annulla-nome-" + s.id, type: "button", text: "Annulla", on: { click: function () { chiudi(); disegna(true); } } });
+    if (dove === "albero")
+      return h("div", { class: "tree-campo" }, h("div", { class: "tc-testa" }, h("span", { class: "tree-n", text: String(s.id) }), "Nome della sessione"), campo, h("div", { class: "azioni" }, salva, annulla), err);
+    return h("span", { class: "nome-campo", on: fermi }, "Sessione " + s.id, campo, salva, annulla, err);
+  }
+
+  function dentroSessione(s, d) {
+    var box = h("div", { class: "sess-dentro" });
+    (s.rapporti || []).forEach(function (r) {
+      var det = h("details", { class: "piega", id: "rapporto-" + r.id }, h("summary", { text: "Rapporto sulle sessioni passate" + (r.sessioni_lette ? " (sessioni " + r.sessioni_lette + ")" : "") + " · " + quandoBreve(r.creato) }), testo(h("div"), r.testo));
+      det.open = !!S.rapporti[r.id];
+      det.addEventListener("toggle", function () { S.rapporti[r.id] = det.open; });
+      box.appendChild(det);
+    });
+    box.appendChild(h("div", { class: "d-label", text: "Agenti di questa sessione" }));
+    if (!(s.compiti || []).length) box.appendChild(h("div", { class: "vuoto" }, h("b", { text: "Nessun agente, per ora" }), "Qui compare ogni agente che l'orchestratore fa partire, con il suo lavoro e il tuo giudizio."));
+    (s.compiti || []).forEach(function (c) { box.appendChild(rigaAgente(c)); });
+    var o = s.orchestratore || {};
+    box.appendChild(piega("cons" + s.id, "Consumi della sessione, nel dettaglio", h("div", null, dati([
+      ["Token spesi (entrata più uscita)", n(s.token)], ["Token in cache (letti e scritti)", n(s.token_cache)], ["Token calcolati", n(s.token_equivalenti)], ["Costo", soldi(s.costo)],
+      ["Orchestratore (chat principale)"], ["Modello", modello(o.modello)], ["Token in uscita", n(o.token_output)],
+      ["Token in cache", n((o.token_cache_letti || 0) + (o.token_cache_scritti || 0))], ["Riletture della cache", n(o.riletture_cache)],
+      ["Token calcolati", n(o.token_equivalenti)], ["Costo", soldi(o.costo_usd) + (o.trovata ? "" : " (consumi non ancora letti)")]]),
+      h("p", { class: "nota", style: "margin-top:12px", text: "Token calcolati: entrata, uscita e cache convertita al suo prezzo (un token riletto dalla cache vale da 1/40 a 1/10 di un token normale, secondo il modello; uno scritto in cache vale 1,25 oppure 2). Il costo è ai prezzi di listino dell'API: con un abbonamento a tariffa fissa il costo è solo un ordine di grandezza." })), "consumi-" + s.id));
+    return box;
+  }
+
+  /* Gli stati di un agente, a parole: in corso, consegnato, da correggere, chiuso. */
+  function tagStato(c) {
+    var st = c.stato;
+    var mappa = { "in corso": ["st-run", "In corso"], "consegnato": ["st-wait", "Consegnato"], "in correzione": ["st-fix", "Da correggere"], "chiuso": ["st-ok", "Chiuso"], "passato": ["st-off", "Passato a un altro agente"] };
+    /* Tappeto steso ma nessun compito lo continua ancora: non è passato a nessuno. */
+    var m = st === "passato" && c.tappeto && !c.continuato ? ["st-poi", "Da continuare"] : mappa[st] || ["st-off", st || "—"];
+    /* Un agente di servizio consegnato non aspetta un giudizio. */
+    if (st === "consegnato" && c.servizio) m = ["st-ok", "Consegnato"];
+    return pill(m[0], m[1]);
+  }
+
+  function rigaAgente(c) {
+    var aperto = !!S.compiti[c.id];
+    var ultimo = c.feedback.length ? c.feedback[c.feedback.length - 1] : null;
+    var sotto = [c.consegna ? "consegnato " + quandoBreve(c.consegna) : "partito " + quandoBreve(c.inizio || c.creato),
+      compatto((c.token_input || 0) + (c.token_output || 0)) + " token", c.servizio ? "agente di servizio" : "", c.segue_id ? "continua il lavoro di un altro agente" : ""].filter(Boolean).join(" · ");
+    return h("article", { class: "agente" + (aperto ? " open" : "") },
+      h("div", { class: "ag-testa", id: "compito-" + c.id, role: "button", tabindex: "0", "aria-expanded": aperto ? "true" : "false",
+        on: { click: function () { S.compiti[c.id] = !aperto; if (aperto) delete S.errori["fb" + c.id]; disegna(true); },
+              keydown: function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } } },
+        icona("chev", "chev"),
+        h("div", { class: "ag-corpo" },
+          h("div", { class: "ag-riga1" }, h("b", { text: c.agente || "agente" }), tagStato(c), h("span", { class: "ag-costo", text: soldi(c.costo_usd) })),
+          h("div", { class: "t2", text: c.compito_sintetico || "—" }),
+          h("div", { class: "quando", text: sotto }),
+          ultimo ? h("div", { class: "ag-fb " + ultimo.esito, text: (c.feedback.length > 1 ? "I tuoi giudizi (" + c.feedback.length + "), l'ultimo: " : "Il tuo giudizio: ") + ultimo.testo }) : null)),
+      aperto ? schedaCompito(c) : null);
+  }
+
+  function schedaCompito(c) {
+    var sx = h("div"), dx = h("div");
+    function blocco(titolo, t) { if (t) { sx.appendChild(h("h4", { text: titolo })); sx.appendChild(h("p", { text: t })); } }
+    blocco("Cosa doveva fare", c.compito_sintetico);
+    blocco("Cosa ha consegnato", c.output_sintetico || (c.stato === "in corso" ? "Sta ancora lavorando." : ""));
+    blocco("Punti chiave del lavoro", c.punti_chiave);
+    blocco("Consegne lasciate a chi continua", c.tappeto);
+    if (c.file.length) {
+      sx.appendChild(h("h4", { text: "File generati" }));
+      c.file.forEach(function (f) {
+        /* «v» cambia se il file viene rigenerato. L'anteprima già creata per lo stesso file si riusa: spostare il nodo
+           nel ridisegno non ferma un audio o un video in riproduzione e non riscarica l'immagine. */
+        var src = "/file?id=" + f.id + "&v=" + (f.v || 0), gia = S.media[f.id];
+        if (!gia || gia.src !== src) {
+          gia = S.media[f.id] = { src: src, el: f.tipo === "immagine" ? h("img", { src: src, alt: f.nome, loading: "lazy" })
+            : f.tipo === "video" ? h("video", { src: src, controls: true, preload: "metadata" })
+            : f.tipo === "audio" ? h("audio", { src: src, controls: true, preload: "none" }) : null };
+        }
+        sx.appendChild(h("div", { class: "file" }, h("span", null, h("b", { text: f.nome }), " · ",
+          h("a", { href: src, target: "_blank", rel: "noopener", text: "apri" })), gia.el));
+      });
+    }
+    sx.appendChild(piega("tec" + c.id, "Dettaglio tecnico", h("div", null, dati([
+      ["Modello", modello(c.modello)], ["Impegno", c.effort || "—"], ["Partito", quando(c.inizio || c.creato)], ["Consegnato", c.consegna ? quando(c.consegna) : "—"],
+      c.fine ? ["Chiuso", quando(c.fine)] : null, ["Tempo di lavoro", durata(c.durata_sec)],
+      ["Token in entrata", n(c.token_input)], ["Token in uscita", n(c.token_output)],
+      ["Token riletti dalla cache", n(c.token_cache_letti) + " in " + volte(c.riletture_cache)], ["Token scritti in cache", n(c.token_cache_scritti)],
+      ["Token calcolati", n(c.token_equivalenti)], ["Costo", soldi(c.costo_usd) + (c.agganciato ? "" : " (consumi non ancora letti)")],
+      ["Numero del compito", String(c.id) + (c.segue_id ? " (continua il " + c.segue_id + ")" : "") + (c.da_fare_id ? " · lavoro da fare " + c.da_fare_id : "")]]))));
+    var interi = S.interi[c.id];
+    if (interi) {
+      [["Compito intero", interi.compito_intero], ["Output intero", interi.output_intero]].forEach(function (p, i) {
+        sx.appendChild(h("h4", { text: p[0] })); sx.appendChild(h("pre", { class: "intero", "data-scorri": "intero-" + c.id + "-" + i, text: p[1] || "Non ancora disponibile." }));
+      });
+    } else {
+      sx.appendChild(h("div", { class: "azioni" }, h("button", { class: "btn piccolo", id: "interi-" + c.id, type: "button", text: "Mostra compito e output interi", on: { click: function () {
+        fetch("/api/compito?id=" + c.id).then(function (r) { return r.json(); }).then(function (j) { S.interi[c.id] = j; disegna(true); });
+      } } })));
+    }
+    dx.appendChild(h("h4", { text: "Il tuo giudizio su questo lavoro" }));
+    if (!c.feedback.length) dx.appendChild(h("p", { class: "nota", style: "margin-bottom:8px", text: "Ancora nessuno." }));
+    c.feedback.forEach(function (f) {
+      var nome = f.esito === "ok" ? "Va bene" : f.esito === "cambia" ? "Da cambiare" : "Nota";
+      dx.appendChild(h("div", { class: "fb " + f.esito }, h("small", { text: nome + " · " + quandoBreve(f.creato) + (f.origine === "orchestratore" ? "" : f.origine === "remoto" ? " · scritto da te da remoto" : " · scritto da te qui") }), h("span", { text: f.testo })));
+    });
+    var chiave = "c" + c.id, err = erroreRiga("fb" + c.id);
+    var area = h("textarea", { class: "area", id: "feedback-" + c.id, rows: "3", placeholder: "Scrivi qui cosa va bene o cosa va cambiato", "aria-label": "Giudizio sul compito " + c.id });
+    area.value = S.bozze[chiave] || "";
+    area.addEventListener("input", function () { S.bozze[chiave] = area.value; });
+    /* Tre bottoni, uno per esito: «Va bene» parte anche senza testo, gli altri due lo chiedono. */
+    var bottoni = [["ok", "Va bene", "btn ok", "", "Fatto: hai detto che va bene"], ["cambia", "Da cambiare", "btn no", "Scrivi cosa va cambiato.", "Inviato: è da cambiare"], ["nota", "Salva come nota", "btn", "Scrivi la nota.", "Nota salvata"]].map(function (b) {
+      var el = h("button", { class: b[2], id: "fb-" + b[0] + "-" + c.id, type: "button", disabled: !!S.inviando["fb" + c.id] }, b[0] === "ok" ? icona("ok") : null, b[1]);
+      el.addEventListener("click", function () {
+        if (S.inviando["fb" + c.id]) return;
+        var t = area.value.trim() || (b[0] === "ok" ? "Va bene." : "");
+        if (!t) { err.metti(b[3]); return; }
+        var p = inviaUna("fb" + c.id, "/api/feedback", { compito_id: c.id, testo: t, esito: b[0] });
+        bottoni.forEach(function (x) { x.disabled = true; }); err.metti("");
+        p.then(function () { delete S.bozze[chiave]; togliFuoco(); conferma(b[4]); return carica(); })
+          .catch(function (e) { bottoni.forEach(function (x) { x.disabled = false; }); err.metti(msgErrore(e)); });
+      });
+      return el;
+    });
+    dx.appendChild(h("div", { class: "fb-form" }, area, h("div", { class: "azioni" }, bottoni), err));
+    return h("div", { class: "scheda" }, sx, dx);
+  }
+
+  /* ---------- avvio ---------- */
+  VISTE.forEach(function (v) { $("nav-" + v).addEventListener("click", function () { vai(v); }); });
+  $("avviso-vai").addEventListener("click", function () { vai("messaggi"); });
+  carica();
+  setInterval(carica, 2000);
+})();
+</script>
+</body>
+</html>

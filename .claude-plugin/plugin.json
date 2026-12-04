@@ -1,0 +1,22 @@
+{
+  "name": "orchestratore",
+  "version": "1.0.0",
+  "description": "Trasforma Claude in un orchestratore che non lavora in prima persona ma coordina sub-agenti, dosa token ed effort e tiene un pannello di progetto (database e pagina locale). In chat scrive solo «Ho un messaggio per te», perché messaggi, scelte e risposte passano dalla pagina; i file li manda in chat e in remote control scrive lì anche i messaggi, registrando le risposte nel pannello. All'avvio un agente gli riassume le ultime 2 sessioni e gli ultimi scambi in chat; i feedback dell'utente restano sull'agente che ha lavorato e guidano i brief successivi; un compito si chiude quando l'utente approva o non c'è niente da giudicare. Ciò che l'utente rimanda resta nei «Da fare»; le «Regole» della cartella le legge sempre e ne propone di nuove. Usala quando l'utente la passa all'avvio di una sessione, quando chiede di \"orchestrare\", gestire un progetto con più agenti, delegare, ottimizzare token, cercare lo strumento giusto per un lavoro, o quando scrive \"vai avanti\" per riprendere un lavoro interrotto.",
+  "author": {
+    "name": "Carlo Caianiello"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/carlocaianiello/claude-orchestrator",
+  "keywords": [
+    "claude-code",
+    "claude-skills",
+    "agent-skills",
+    "skills",
+    "orchestrator",
+    "multi-agent",
+    "subagents",
+    "token-optimization",
+    "dashboard",
+    "italiano"
+  ]
+}

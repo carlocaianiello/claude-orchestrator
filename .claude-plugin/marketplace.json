@@ -1,0 +1,34 @@
+{
+  "name": "claude-orchestrator",
+  "owner": {
+    "name": "Carlo Caianiello"
+  },
+  "metadata": {
+    "description": "The «orchestratore» skill for Claude Code: delegates to sub-agents and keeps a local project panel."
+  },
+  "plugins": [
+    {
+      "name": "orchestratore",
+      "source": "./",
+      "description": "Orchestrator skill for Claude Code (instructions in Italian): delegates work to sub-agents and keeps a local panel (SQLite database and web page) with messages, tasks, rules, token counts and estimated cost.",
+      "version": "1.0.0",
+      "author": {
+        "name": "Carlo Caianiello"
+      },
+      "license": "MIT",
+      "keywords": [
+        "claude-code",
+        "claude-skills",
+        "agent-skills",
+        "skills",
+        "orchestrator",
+        "multi-agent",
+        "subagents",
+        "token-optimization",
+        "dashboard",
+        "italiano"
+      ],
+      "category": "productivity"
+    }
+  ]
+}

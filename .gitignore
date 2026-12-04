@@ -1,0 +1,8 @@
+pannello/
+*.db
+*.db-wal
+*.db-shm
+server.log
+__pycache__/
+*.pyc
+consegne
