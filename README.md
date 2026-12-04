@@ -69,6 +69,8 @@ Contributions are welcome. Changes go in through pull requests and are merged af
 
 MIT. See [LICENSE](LICENSE).
 
+Made by Carlo Caianiello · [Senza Giri on YouTube](https://www.youtube.com/@senzagiri)
+
 ---
 
 # claude-orchestrator (italiano)
@@ -139,3 +141,5 @@ I contributi sono benvenuti. Le modifiche entrano con una pull request e dopo la
 ## Licenza
 
 MIT. Vedi [LICENSE](LICENSE).
+
+Fatta da Carlo Caianiello · [canale YouTube Senza Giri](https://www.youtube.com/@senzagiri)
