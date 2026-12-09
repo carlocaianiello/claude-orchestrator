@@ -1,8 +1,41 @@
 # claude-orchestrator
 
-A Claude Code plugin with one skill, `orchestratore`: the main chat stops doing the work itself, hands it to sub-agents, and keeps a local project panel (a SQLite database plus a web page on your PC) with messages, choices, tasks, rules and token counts.
+A Claude Code plugin with one skill, `orchestratore`: the main chat hands the work to sub-agents, and a local panel on your PC shows each agent's task, tokens and estimated cost, asks you questions with options, and keeps your rules. For people who run Claude Code on projects that last several sessions.
+
+[Versione italiana più in basso](#claude-orchestrator-italiano)
+
+![The panel's Sessions tab: five agents with their tasks, state and estimated cost](docs/images/pannello-sessioni.png)
+
+*The "Sessioni" (Sessions) tab. Example data for an invented bookshop website, not a real project. The interface is in Italian.*
+
+## How it works
+
+1. **You start the skill.** In Claude Code, ask for the `orchestratore` skill. It creates a `pannello/` folder in your project (a SQLite database and a web page) and starts the page on `127.0.0.1`.
+2. **The main chat delegates.** It plans and checks; sub-agents do the work. For each task it picks the model and the effort.
+3. **You answer in the page.** Results, questions and choices are published as messages. In chat it only writes "Ho un messaggio per te." ("I have a message for you."). You judge each delivery with "Va bene" ("Looks good") or "Da cambiare" ("Needs changes").
+4. **The panel remembers.** Tokens and estimated cost per agent are read from Claude's transcripts. Your rules, your feedback and the work you postponed stay in the database for the next session.
 
 The skill instructions and the panel text are written in Italian (see "Language, currency, platform" below). The Italian version of this README follows the English one.
+
+### Screenshots
+
+All screenshots show invented data for an imaginary bookshop website. The interface is in Italian.
+
+![A message with two options and a free-text reply field](docs/images/pannello-messaggi.png)
+
+*"Messaggi" (Messages): the orchestrator asks which home page layout to build. Each option says what it costs and what the risk is. Example data, interface in Italian.*
+
+![Details of one agent: task, delivery, key points, model, effort and tokens](docs/images/pannello-agente.png)
+
+*One agent opened in the "Sessioni" tab: what it was asked, what it delivered, your verdict buttons, and model, effort and token counts. Example data, interface in Italian.*
+
+![The Rules tab with three rules](docs/images/pannello-regole.png)
+
+*"Regole" (Rules): rules for the folder, applied to the orchestrator and to every agent in all sessions. Example data, interface in Italian.*
+
+![Short tour: messages, sessions, one agent opened, rules](docs/images/pannello-giro.gif)
+
+*A short tour: messages, sessions, one agent opened, rules (four screens, three seconds each). Example data, interface in Italian.*
 
 ## What it does
 
@@ -75,7 +108,40 @@ Made by Carlo Caianiello · [Senza Giri on YouTube](https://www.youtube.com/@sen
 
 # claude-orchestrator (italiano)
 
-Un plugin di Claude Code con una sola skill, `orchestratore`: la chat principale smette di fare il lavoro in prima persona, lo affida ai sub-agenti e tiene un pannello di progetto in locale (un database SQLite e una pagina web sul tuo PC) con messaggi, scelte, compiti, regole e conteggio dei token.
+Un plugin di Claude Code con una sola skill, `orchestratore`: la chat principale affida il lavoro ai sub-agenti, e un pannello in locale sul tuo PC mostra compito, token e costo stimato di ogni agente, ti fa domande con opzioni e tiene le tue regole. Per chi usa Claude Code su progetti che durano più sessioni.
+
+[English version above](#claude-orchestrator)
+
+![La scheda Sessioni del pannello: cinque agenti con compito, stato e costo stimato](docs/images/pannello-sessioni.png)
+
+*La scheda «Sessioni». Dati di esempio per il sito di una libreria inventata, non un progetto vero. L'interfaccia è in italiano.*
+
+## Come funziona
+
+1. **Avvii la skill.** In Claude Code chiedi la skill `orchestratore`. Crea nel progetto la cartella `pannello/` (un database SQLite e una pagina web) e accende la pagina su `127.0.0.1`.
+2. **La chat principale delega.** Pianifica e controlla; il lavoro lo fanno i sub-agenti. Per ogni compito sceglie modello ed effort.
+3. **Rispondi nella pagina.** Esiti, domande e scelte sono messaggi nella pagina. In chat scrive solo «Ho un messaggio per te.». Ogni consegna la giudichi con «Va bene» o «Da cambiare».
+4. **Il pannello ricorda.** Token e costo stimato di ogni agente sono letti dalle trascrizioni di Claude. Le tue regole, i tuoi giudizi e i lavori rimandati restano nel database per la sessione dopo.
+
+### Immagini
+
+Tutte le immagini mostrano dati inventati per il sito di una libreria immaginaria. L'interfaccia è in italiano.
+
+![Un messaggio con due opzioni e il campo per rispondere](docs/images/pannello-messaggi.png)
+
+*«Messaggi»: l'orchestratore chiede quale impaginazione fare per la home. Ogni opzione dice cosa costa e quale rischio ha. Dati di esempio, interfaccia in italiano.*
+
+![Dettaglio di un agente: compito, consegna, punti chiave, modello, effort e token](docs/images/pannello-agente.png)
+
+*Un agente aperto nella scheda «Sessioni»: cosa gli è stato chiesto, cosa ha consegnato, i pulsanti per il tuo giudizio, modello, effort e token. Dati di esempio, interfaccia in italiano.*
+
+![La scheda Regole con tre regole](docs/images/pannello-regole.png)
+
+*«Regole»: regole della cartella, valide per l'orchestratore e per ogni agente in tutte le sessioni. Dati di esempio, interfaccia in italiano.*
+
+![Breve giro: messaggi, sessioni, un agente aperto, regole](docs/images/pannello-giro.gif)
+
+*Un breve giro: messaggi, sessioni, un agente aperto, regole (quattro schermate, tre secondi ciascuna). Dati di esempio, interfaccia in italiano.*
 
 ## Cosa fa
 
